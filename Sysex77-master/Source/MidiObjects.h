@@ -109,7 +109,11 @@ public:
 
     void valueChanged(Value & value) override
     {
-    
+        // Гард §2: реагируем только на глобальный valueSysexIn (паритет с MidiCombo).
+        // Защищает от матчинга, если слайдер когда-либо начнёт слушать другой Value.
+        if (! value.refersToSameSourceAs (valueSysexIn))
+            return;
+
         Logger::writeToLog("midislider value change");
         int val = value.getValue()[0];
         if(sysexData[3] == val)
@@ -431,7 +435,10 @@ public:
     // clic override
     void valueChanged(Value & value) override
     {
-        
+        // Гард §2: реагируем только на глобальный valueSysexIn (паритет с MidiCombo).
+        if (! value.refersToSameSourceAs (valueSysexIn))
+            return;
+
         Logger::writeToLog("midislider value change");
         int val = value.getValue()[0];
         if(sysexData[3] == val)
