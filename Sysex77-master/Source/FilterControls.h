@@ -10,15 +10,16 @@
       - ButtonFilterLookAndFeel   : rounded toggle button with glow effect
       - SwitchFilter              : 3-state segmented LP / BP / HP selector
 
-    Design tokens:
-      Background  #1a1a1a   (Colour 0xff1a1a1a)
-      Orange accent #FF8C00  (Colour 0xffFF8C00)
+    Design tokens: см. Source/Theme.h (Theme::bg / Theme::accent / Theme::line / …).
+      Палитра централизована — литералы цвета в этом файле не держим
+      (исключение: чистый чёрный drop-shadow).
 
   ==============================================================================
 */
 
 #pragma once
 #include "../JuceLibraryCode/JuceHeader.h"
+#include "Theme.h"
 
 
 //==============================================================================
@@ -50,16 +51,16 @@ public:
         // ── Drop shadow ────────────────────────────────────────────────────
         for (int i = 3; i >= 1; --i)
         {
-            g.setColour (Colour (0xff000000).withAlpha (0.06f * i));
+            g.setColour (Theme::shadow.withAlpha (0.06f * i));
             const float sr = outerR + i * 1.5f;
             g.fillEllipse (cx - sr, cy - sr, sr * 2.0f, sr * 2.0f);
         }
 
         // ── Outer rim / bezel ──────────────────────────────────────────────
-        g.setColour (Colour (0xff0d0d0d));
+        g.setColour (Theme::bg.darker (0.4f));
         g.fillEllipse (cx - outerR, cy - outerR, outerR * 2.0f, outerR * 2.0f);
 
-        g.setColour (Colour (0xff3a3a3a));
+        g.setColour (Theme::line);
         g.drawEllipse (cx - outerR, cy - outerR, outerR * 2.0f, outerR * 2.0f, 1.0f);
 
         // ── Track arc ──────────────────────────────────────────────────────
@@ -68,7 +69,7 @@ public:
             Path track;
             track.addCentredArc (cx, cy, trackR, trackR, 0.0f,
                                  rotaryStartAngle, rotaryEndAngle, true);
-            g.setColour (Colour (0xff272727));
+            g.setColour (Theme::track);
             g.strokePath (track, PathStrokeType (3.5f,
                                                  PathStrokeType::curved,
                                                  PathStrokeType::rounded));
@@ -80,8 +81,8 @@ public:
             Path valueArc;
             valueArc.addCentredArc (cx, cy, trackR, trackR, 0.0f,
                                     rotaryStartAngle, angle, true);
-            ColourGradient arcGrad (Colour (0xffFF8C00), cx, cy - trackR,
-                                    Colour (0xffFF4400), cx, cy + trackR,
+            ColourGradient arcGrad (Theme::accent, cx, cy - trackR,
+                                    Theme::accent.darker (0.4f), cx, cy + trackR,
                                     false);
             g.setGradientFill (arcGrad);
             g.strokePath (valueArc, PathStrokeType (3.5f,
@@ -92,16 +93,16 @@ public:
         // ── Inner knob body ────────────────────────────────────────────────
         const float knobR = outerR * 0.60f;
         {
-            ColourGradient kg (Colour (0xff383838),
+            ColourGradient kg (Theme::raised,
                                cx - knobR * 0.4f, cy - knobR * 0.4f,
-                               Colour (0xff141414),
+                               Theme::bg,
                                cx + knobR * 0.4f, cy + knobR * 0.4f,
                                false);
             g.setGradientFill (kg);
             g.fillEllipse (cx - knobR, cy - knobR, knobR * 2.0f, knobR * 2.0f);
         }
 
-        g.setColour (Colour (0xff484848));
+        g.setColour (Theme::line.brighter (0.2f));
         g.drawEllipse (cx - knobR, cy - knobR, knobR * 2.0f, knobR * 2.0f, 1.0f);
 
         // ── Pointer dot ────────────────────────────────────────────────────
@@ -110,11 +111,11 @@ public:
         const float dotX    = cx + dotDist * std::sin (angle);
         const float dotY    = cy - dotDist * std::cos (angle);
 
-        g.setColour (Colour (0xffFF8C00));
+        g.setColour (Theme::accent);
         g.fillEllipse (dotX - dotR, dotY - dotR, dotR * 2.0f, dotR * 2.0f);
 
         // Subtle glow around pointer dot
-        g.setColour (Colour (0xffFF8C00).withAlpha (0.25f));
+        g.setColour (Theme::accent.withAlpha (0.25f));
         g.fillEllipse (dotX - dotR * 2.2f, dotY - dotR * 2.2f,
                        dotR * 4.4f, dotR * 4.4f);
     }
@@ -147,30 +148,30 @@ public:
             // Outer glow rings
             for (int i = 3; i >= 1; --i)
             {
-                g.setColour (Colour (0xffFF8C00).withAlpha (0.07f * i));
+                g.setColour (Theme::accent.withAlpha (0.07f * i));
                 g.fillRoundedRectangle (bounds.expanded (i * 1.8f), cr + i * 1.8f);
             }
 
             // Active fill
-            ColourGradient grad (Colour (0xffD07200), bounds.getCentreX(), bounds.getY(),
-                                 Colour (0xff8C4400), bounds.getCentreX(), bounds.getBottom(),
+            ColourGradient grad (Theme::accent.darker (0.2f), bounds.getCentreX(), bounds.getY(),
+                                 Theme::accent.darker (0.6f), bounds.getCentreX(), bounds.getBottom(),
                                  false);
             g.setGradientFill (grad);
             g.fillRoundedRectangle (bounds, cr);
 
             // Orange rim
-            g.setColour (Colour (0xffFF8C00).withAlpha (0.85f));
+            g.setColour (Theme::accent.withAlpha (0.85f));
             g.drawRoundedRectangle (bounds, cr, 1.0f);
         }
         else
         {
-            const Colour base = isButtonDown   ? Colour (0xff2d2d2d)
-                              : isMouseOverButton ? Colour (0xff252525)
-                                                  : Colour (0xff1a1a1a);
+            const Colour base = isButtonDown   ? Theme::raised.brighter (0.1f)
+                              : isMouseOverButton ? Theme::raised
+                                                  : Theme::panel;
             g.setColour (base);
             g.fillRoundedRectangle (bounds, cr);
 
-            g.setColour (Colour (0xff3a3a3a));
+            g.setColour (Theme::line);
             g.drawRoundedRectangle (bounds, cr, 1.0f);
         }
     }
@@ -179,7 +180,7 @@ public:
                          bool /*isMouseOverButton*/, bool /*isButtonDown*/) override
     {
         const bool isOn = button.getToggleState();
-        g.setColour (isOn ? Colour (0xffffffff) : Colour (0xff888888));
+        g.setColour (isOn ? Theme::text : Theme::dim);
         g.setFont (Font (button.getHeight() * 0.40f, Font::bold));
         g.drawFittedText (button.getButtonText(),
                           button.getLocalBounds().reduced (4, 0),
@@ -239,7 +240,7 @@ public:
         const int   active = getValue();
 
         // Background pill
-        g.setColour (Colour (0xff141414));
+        g.setColour (Theme::bg);
         g.fillRoundedRectangle (bounds, cr);
 
         // Active segment
@@ -248,7 +249,7 @@ public:
                                         bounds.getY(), segW, h);
 
             // Glow halo behind segment
-            g.setColour (Colour (0xffFF8C00).withAlpha (0.15f));
+            g.setColour (Theme::accent.withAlpha (0.15f));
             g.fillRoundedRectangle (seg.expanded (3.0f), cr + 3.0f);
 
             // Clip to pill so corners stay clean
@@ -257,8 +258,8 @@ public:
             pill.addRoundedRectangle (bounds, cr);
             g.reduceClipRegion (pill);
 
-            ColourGradient fg (Colour (0xffFF8C00), seg.getCentreX(), seg.getY(),
-                               Colour (0xffBF5500), seg.getCentreX(), seg.getBottom(),
+            ColourGradient fg (Theme::accent, seg.getCentreX(), seg.getY(),
+                               Theme::accent.darker (0.4f), seg.getCentreX(), seg.getBottom(),
                                false);
             g.setGradientFill (fg);
             g.fillRect (seg.reduced (2.0f, 2.0f));
@@ -276,13 +277,13 @@ public:
                                         bounds.getY(), segW, h);
 
             g.setFont (font);
-            g.setColour (i == active ? Colour (0xffffffff) : Colour (0xff777777));
+            g.setColour (i == active ? Theme::text : Theme::dim);
             g.drawText (labels[i], seg.toNearestInt(), Justification::centred, false);
 
             // Divider between segments
             if (i < 2)
             {
-                g.setColour (Colour (0xff353535));
+                g.setColour (Theme::line);
                 g.drawLine (bounds.getX() + (i + 1) * segW,
                             bounds.getY() + h * 0.18f,
                             bounds.getX() + (i + 1) * segW,
@@ -292,7 +293,7 @@ public:
         }
 
         // Outer border
-        g.setColour (Colour (0xff3a3a3a));
+        g.setColour (Theme::line);
         g.drawRoundedRectangle (bounds.reduced (0.5f), cr, 1.0f);
     }
 
