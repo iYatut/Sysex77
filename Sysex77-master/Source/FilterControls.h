@@ -36,7 +36,7 @@ public:
                            int x, int y, int width, int height,
                            float sliderPos,
                            float rotaryStartAngle, float rotaryEndAngle,
-                           Slider& /*slider*/) override
+                           Slider& slider) override
     {
         const float cx = x + width  * 0.5f;
         const float cy = y + height * 0.5f;
@@ -88,6 +88,39 @@ public:
             g.strokePath (valueArc, PathStrokeType (3.5f,
                                                     PathStrokeType::curved,
                                                     PathStrokeType::rounded));
+        }
+
+        // ── Modulation ring (Serum-style) ──────────────────────────────────
+        // Rendered only when the slider carries a real "modDepth" property,
+        // set by the owning component from an actual modulation source
+        // (см. §1 CLAUDE.md — никаких колец «в никуда»).
+        {
+            const auto& props = slider.getProperties();
+            if (props.contains ("modDepth"))
+            {
+                const float depth = (float) jlimit (0.0, 1.0, (double) props["modDepth"]);
+                if (depth > 0.001f)
+                {
+                    const juce::Colour modCol = props.contains ("modColour")
+                        ? juce::Colour ((juce::uint32) (int) props["modColour"])
+                        : Theme::cyan;
+                    const float ringR = trackR + 4.0f;               // снаружи value-дуги
+                    // диапазон модуляции вокруг текущего значения (Serum-идиома):
+                    const float span  = depth * (rotaryEndAngle - rotaryStartAngle);
+                    const float a0    = angle;                        // от текущего значения
+                    const float a1    = jlimit (rotaryStartAngle, rotaryEndAngle, angle + span);
+                    juce::Path ring;
+                    ring.addCentredArc (cx, cy, ringR, ringR, 0.0f, a0, a1, true);
+                    g.setColour (modCol.withAlpha (0.85f));
+                    g.strokePath (ring, juce::PathStrokeType (2.5f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+                    // точка на конце диапазона
+                    const float dotX = cx + ringR * std::sin (a1);
+                    const float dotY = cy - ringR * std::cos (a1);
+                    const float rdot = 2.2f;
+                    g.setColour (modCol);
+                    g.fillEllipse (dotX - rdot, dotY - rdot, rdot*2.0f, rdot*2.0f);
+                }
+            }
         }
 
         // ── Inner knob body ────────────────────────────────────────────────

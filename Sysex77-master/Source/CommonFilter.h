@@ -10,8 +10,9 @@
 
 #pragma once
 #include "FilterControls.h"
+#include "Theme.h"
 
-class CommonFilter    : public ElementComponent, public TextButton::Listener
+class CommonFilter    : public ElementComponent, public TextButton::Listener, public Slider::Listener
 {
 public:
     CommonFilter()
@@ -94,11 +95,17 @@ public:
         addAndMakeVisible(labelFq2);
         labelFq2.setJustificationType(Justification::centred);
         labelFq2.attachToComponent(&sliderFq2, false);
-        
+
+        // Observe LFO Sensitivity — it is the real modulation-depth source for
+        // the cutoff mod-rings drawn on sliderFq1 / sliderFq2 (Phase 4).
+        sliderLfoSens.addListener(this);
+        updateFilterModRings();   // paint the initial ring at startup
     }
-    
+
     ~CommonFilter()
     {
+        sliderLfoSens.removeListener(this);
+
         // Clear externally-set LookAndFeels before members are destroyed
         btFilter2.setLookAndFeel(nullptr);
         sliderFq1.setLookAndFeel(nullptr);
@@ -193,6 +200,32 @@ public:
         sysexdata[6] = 0x34;
         sliderLfoSens.setMidiSysex(sysexdata);
 
+        updateFilterModRings();   // reflect the bound LFO depth on the cutoff rings
+    }
+
+    /** Maps the real LFO Sensitivity value to a 0..1 mod-depth and pushes it
+        onto the cutoff knobs as a purely visual property (no MIDI side-effects). */
+    void updateFilterModRings()
+    {
+        // LfoSens знаковый (-7..7): глубина = |value| / maxAbs, чтобы при 0 (нет
+        // модуляции) кольца не было (§1 — не рисуем «в никуда»). Знак = фаза LFO.
+        const double maxAbs = jmax (std::abs (sliderLfoSens.getMinimum()),
+                                    std::abs (sliderLfoSens.getMaximum()));
+        const double depth  = (maxAbs > 0.0)
+                              ? jlimit (0.0, 1.0, std::abs (sliderLfoSens.getValue()) / maxAbs)
+                              : 0.0;
+        for (auto* k : { &sliderFq1, &sliderFq2 })
+        {
+            k->getProperties().set ("modDepth", depth);
+            k->getProperties().set ("modColour", (int) Theme::cyan.getARGB());
+            k->repaint();
+        }
+    }
+
+    void sliderValueChanged (Slider* slider) override
+    {
+        if (slider == &sliderLfoSens)
+            updateFilterModRings();
     }
     void paint (Graphics& g) override
     {
