@@ -20,6 +20,9 @@
 
 #pragma once
 #include "Hook.h"
+#include "EgPlayhead.h"
+#include "Theme.h"
+#include <cmath>
 
 //==============================================================================
 class SADSR   : public Component, public ChangeListener, public ChangeBroadcaster
@@ -39,8 +42,17 @@ public:
         resized();
         repaint();
 */
+        // VBlank-тик (JUCE 8): синхронно с разверткой экрана перерисовываем график,
+        // пока звучит нота — для плавного «шарика». Timer не используем (дрожит).
+        vblank = std::make_unique<VBlankAttachment>(this, [this] { onVBlankTick(); });
+    }
 
-        
+    void onVBlankTick()
+    {
+        const bool active = egph::gNoteOn.load(std::memory_order_acquire);
+        if (active || wasNoteActive)   // ещё кадр после отпускания — стереть шарик
+            repaint();
+        wasNoteActive = active;
     }
 
     ~SADSR()
@@ -49,6 +61,24 @@ public:
         {
             arraySegment[i]->removeChangeListener(this);
         }
+    }
+
+    // Калибровка SY99 EG Rate -> время атаки в мс (измерено на железе, см.
+    // sy99_rate_calibration.md). Индекс = значение Rate 0..63.
+    // R1=0: атаки нет (плоско). R>=48 упирается в предел измерения (~4 мс) = мгновенно.
+    static float rateValueToAttackMs (int rate) noexcept
+    {
+        static const float kMs[64] = {
+            20000.f, // 0 — формально «нет атаки»; для геометрии берём очень долго
+            14192.f,11830.f,10136.f, 8865.f, 7097.f, 5916.f, 5071.f, 4435.f, 3552.f, 2961.f, // 1-10
+             2554.f, 2218.f, 1776.f, 1478.f, 1268.f, 1111.f,  888.f,  742.f,  637.f,  555.f, // 11-20
+              446.f,  373.f,  320.f,  279.f,  225.f,  188.f,  161.f,  143.f,  115.f,   96.f, // 21-30
+               75.f, 65.7f, 51.5f, 42.3f, 36.6f, 31.1f, 23.6f, 19.7f, 17.8f, 14.5f,         // 31-40
+              11.1f,  9.3f,  9.5f,  7.7f,  7.6f,  6.4f,  5.2f,  3.8f,  3.7f,  3.6f,          // 41-50
+               3.6f,  3.7f,  3.7f,  3.7f,  3.7f,  3.7f,  3.7f,  3.7f,  3.7f,  3.7f,          // 51-60
+               3.7f,  3.7f,  3.7f                                                            // 61-63
+        };
+        return kMs[jlimit(0, 63, rate)];
     }
 
     void changeListenerCallback (ChangeBroadcaster* source) override
@@ -60,16 +90,16 @@ public:
     //==============================================================================
     void paint (Graphics& g) override
     {
-        g.fillAll(Colour(0xff1a1a1a));
+        g.fillAll(Theme::panel);
 
         if (arraySegment.size() == 0)
         {
-            g.setColour(Colour(0x40808080));
+            g.setColour(Theme::dim.withAlpha(0.25f));
             g.drawText(strName, getLocalBounds(), Justification::centred, true);
             return;
         }
 
-        g.setColour(Colour(0x10000000));
+        g.setColour(Theme::line.withAlpha(0.06f));
         for (int i = 0; i < 17; i++)
         {
             auto a = getHeight()/16;
@@ -79,13 +109,15 @@ public:
         }
 
         // Dotted center line: SY99 level=0 is at 50% height (Y axis center)
+        // (не рисуем в ramp-режиме — там уровни беззнаковые 0..63)
+        if (! boolRampMode)
         {
-            g.setColour(Colour(0x70ff8c00));
+            g.setColour(Theme::accent.withAlpha(0.44f));
             float cy = getHeight() * 0.5f;
             float dashLen = 6.0f, gapLen = 4.0f;
             for (float x = 0; x < getWidth(); x += dashLen + gapLen)
                 g.drawLine(x, cy, jmin(x + dashLen, (float)getWidth()), cy, 1.5f);
-            g.setColour(Colour(0x90ff8c00));
+            g.setColour(Theme::accent.withAlpha(0.56f));
             g.drawFittedText("L=0", 2, (int)cy - 10, 28, 10, Justification::centredLeft, 1);
         }
 
@@ -99,23 +131,213 @@ public:
             if (htX > 1)
             {
                 // Shaded background strip
-                g.setColour(Colour(0x20ffcc44));
+                g.setColour(Theme::amber.withAlpha(0.125f));
                 g.fillRect(0, 0, htX, getHeight());
                 // Right border of HT zone
-                g.setColour(Colour(0x70ffcc44));
+                g.setColour(Theme::amber.withAlpha(0.44f));
                 g.drawLine((float)htX, 0.0f, (float)htX, (float)getHeight(), 1.5f);
                 // "HT" label just above the L0 line
                 float L0_Y = arraySegment[0]->getPositionY() + 8.0f + arraySegment[0]->getY();
-                g.setColour(Colour(0xc0ffcc44));
+                g.setColour(Theme::amber.withAlpha(0.75f));
                 g.drawFittedText("HT", 2, jmax(2, (int)L0_Y - 20),
                                  jmax(6, htX - 4), 14,
                                  Justification::centred, 1);
             }
         }
 
+        // RAMP MODE: правильная семантика Yamaha EG.
+        // Точка старта прибита к левому краю на уровне intStartLevelPct.
+        // Сегмент i = (rate_i, level_i): рампа к level_i, длительность от rate_i
+        // (быстрый rate = короткая рампа). Хуки скрыты, редактирование слайдерами.
+        if (boolRampMode)
+        {
+            const int   n  = arraySegment.size();
+            const float h  = (float) getHeight();
+            const float x0 = 8.0f;
+            const float xRight = (float) getWidth() - x0;
+
+            // Ось УРОВНЯ по дБ (калибровка SY99, sy99_rate_calibration.md):
+            //   дБ = -1.5*(63-level), level = pct*63/100  =>  дБ(pct) = -94.5 * (1 - pct/100).
+            // Низ оси — честный минимум SY99 (-94.5 дБ): L=0 это НЕ тишина.
+            const float dbFloor = -94.5f;
+            auto pctToDb = [](int pct) { return -94.5f * (1.0f - jlimit(0, 100, pct) / 100.0f); };
+            auto yFor = [=](int lvlPct)
+            {
+                const float db = pctToDb(lvlPct);
+                return h * jlimit(0.0f, 1.0f, (-db) / (-dbFloor));   // 0 дБ → верх, -94.5 дБ → низ
+            };
+
+            // Логарифмическая ось ВРЕМЕНИ по калибровке с железа (sy99_rate_calibration.md).
+            // ratePct(0..100) -> значение Rate(0..63) -> мс -> X по log-шкале.
+            // Полная ширина = самое долгое время (R1=1 ≈ 14200 мс); короткие атаки — у левого края.
+            const float tFull = 14200.0f, tau = 3.0f;
+            const float denom = std::log(1.0f + tFull / tau);
+            auto xForTimeMs = [=](float ms)
+            {
+                float frac = std::log(1.0f + jmax(0.0f, ms) / tau) / denom;
+                return x0 + (xRight - x0) * jlimit(0.0f, 1.0f, frac);
+            };
+
+            // Сетка уровней (дБ) и времени (мс/с) — поверх фона, под кривой.
+            {
+                g.setFont(10.0f);
+                const int dbMarks[] = { 0, -12, -24, -48, -94 };
+                for (int db : dbMarks)
+                {
+                    const float y = h * jlimit(0.0f, 1.0f, (float)(-db) / (float)(-dbFloor));
+                    g.setColour(Theme::text.withAlpha(0.09f));
+                    g.drawHorizontalLine((int) y, x0, xRight);
+                    g.setColour(Theme::accent.withAlpha(0.38f));
+                    g.drawText(String(db) + " dB", 2, (int) y - 11, 44, 11,
+                               Justification::topLeft, false);
+                }
+                const float tMarks[]  = { 10.0f, 100.0f, 1000.0f, 10000.0f };
+                const char* tLabels[] = { "10ms", "100ms", "1s", "10s" };
+                for (int k = 0; k < 4; ++k)
+                {
+                    const float xg = xForTimeMs(tMarks[k]);
+                    g.setColour(Theme::text.withAlpha(0.08f));
+                    g.drawVerticalLine((int) xg, 0.0f, h);
+                    g.setColour(Theme::accent.withAlpha(0.31f));
+                    g.drawText(tLabels[k], (int) xg - 18, (int) h - 12, 36, 11,
+                               Justification::centredBottom, false);
+                }
+            }
+
+            // Узлы кривой для «шарика»: время-РЕФЕРЕНС (рисунок X по лог-оси),
+            // время-МАСШТАБ (бег шарика с учётом PARS) и экранные X,Y на каждом изломе.
+            float nodeMs[16], nodeMsScaled[16], nodeX[16], nodeY[16];
+            int   nodeCount = 0;
+            auto  pushNode  = [&](float msRef, float msScaled, float xx, float yy)
+            {
+                if (nodeCount < 16) { nodeMs[nodeCount] = msRef; nodeMsScaled[nodeCount] = msScaled;
+                                      nodeX[nodeCount] = xx; nodeY[nodeCount] = yy; ++nodeCount; }
+            };
+
+            // PARS / rate scaling (Slope): эфф_рейт = base + RS*0.46*октав_выше_опорной
+            // (модель калибровки, приближённая). RS>0 — выше нота быстрее, RS<0 — медленнее.
+            // Рисунок кривой — всегда по base-рейту (опорная нота); ШАРИК бежит по эфф-рейту.
+            const int   playedNote = egph::gNoteNumber.load(std::memory_order_relaxed);
+            const int   kRsRefNote = 36;   // опорная нота (приближённо; тюнится по железу)
+            const float octaves    = (playedNote >= 0) ? (playedNote - kRsRefNote) / 12.0f : 0.0f;
+            auto effRate = [&](int baseRate) -> int
+            {
+                if (intRateScaling == 0 || playedNote < 0) return baseRate;
+                return jlimit(0, 63, (int) std::lround(baseRate + intRateScaling * 0.46f * octaves));
+            };
+
+            Path rampPath;
+            rampPath.startNewSubPath(x0, h + 4.0f);
+            const float yStart = yFor(intStartLevelPct);
+            rampPath.lineTo(x0, yStart);   // якорь: t=0, стартовый уровень
+            pushNode(0.0f, 0.0f, x0, yStart);
+
+            float cumMs = 0.0f, cumScaled = 0.0f, keyOffX = -1.0f;
+            for (int i = 0; i < n; ++i)
+            {
+                const int ratePct = jlimit(0, 100, arraySegment[i]->getRate()); // 100 = быстро
+                const int rateVal = (int) std::round(ratePct * 63.0 / 100.0);   // обратно в 0..63
+
+                if (i == 0 && rateVal == 0 && ! boolRampHold)
+                {
+                    // R1=0: атаки нет — уровень стоит на стартовом (~-55 дБ, измерено),
+                    // огибающая не двигается, пока держится клавиша. Плоская полка.
+                    rampPath.lineTo(xRight, yStart);
+                    pushNode(tFull, tFull, xRight, yStart);
+                    keyOffX  = -1.0f;
+                    cumMs    = tFull;       // правый край оси
+                    break;
+                }
+
+                if (i == 0 && boolRampHold)
+                {
+                    // Hold: мгновенный подъём на пик при t=0 + линейная полка HT (5.7 мс/ед).
+                    // RS на HT не применяем (HT линейный, не рейт).
+                    const float yPk = yFor(arraySegment[0]->getLevel());
+                    rampPath.lineTo(x0, yPk);              // вертикальный скачок на пик
+                    pushNode(cumMs, cumScaled, x0, yPk);
+                    const float ht = 5.7f * rateVal;
+                    cumMs += ht; cumScaled += ht;
+                    const float xh = xForTimeMs(cumMs);
+                    rampPath.lineTo(xh, yPk);              // ровная полка на пике
+                    pushNode(cumMs, cumScaled, xh, yPk);
+                    if (i == keyOffSegmentIdx - 1)
+                        keyOffX = xh;
+                    continue;
+                }
+
+                // Атака (i==0, R1) = ×1; спады/релиз (R2/R3/R4/RR1) = ×3 (измерено на железе).
+                const float mult = (i == 0) ? 1.0f : 3.0f;
+                cumMs     += rateValueToAttackMs(rateVal)          * mult;   // рисунок (опорная нота)
+                cumScaled += rateValueToAttackMs(effRate(rateVal)) * mult;   // шарик (с учётом PARS)
+                const float x  = xForTimeMs(cumMs);
+                const float yy = yFor(arraySegment[i]->getLevel());
+                rampPath.lineTo(x, yy);
+                pushNode(cumMs, cumScaled, x, yy);
+                if (i == keyOffSegmentIdx - 1)
+                    keyOffX = x;
+            }
+            const float x = xForTimeMs(cumMs);
+            rampPath.lineTo(x, h + 4.0f);
+            rampPath.closeSubPath();
+
+            ColourGradient rampGrad { Theme::accent.withAlpha(0.75f), (float)(getWidth() / 2), 0,
+                                      Theme::accent.darker(0.8f).withAlpha(0.125f), (float)(getWidth() / 2), h, false };
+            g.setGradientFill(rampGrad);
+            g.fillPath(rampPath);
+            g.setColour(Theme::accent.withAlpha(0.88f));
+            g.strokePath(rampPath, PathStrokeType(2.5f));
+
+            if (keyOffX > 0)
+            {
+                g.setColour(Theme::amber.withAlpha(0.56f));
+                for (float ky = 0; ky < h; ky += 9.0f)
+                    g.drawLine(keyOffX, ky, keyOffX, jmin(ky + 5.0f, h), 1.5f);
+                g.setColour(Theme::amber.withAlpha(0.69f));
+                g.drawFittedText("KeyOff", (int)keyOffX - 24, 16, 48, 11, Justification::centred, 1);
+            }
+
+            // «Шарик»-плейхед: позиция от АБСОЛЮТНОГО времени (now - noteOnTime),
+            // не накапливаем по кадрам (защита от дрейфа при просадке FPS).
+            if (egph::gNoteOn.load(std::memory_order_acquire) && nodeCount >= 2)
+            {
+                const double elapsed = Time::getMillisecondCounterHiRes()
+                                       - egph::gNoteOnTimeMs.load(std::memory_order_relaxed);
+
+                // Сегмент ищем по МАСШТАБИРОВАННОМУ времени (учёт PARS).
+                // Пока клавиша держится — не уходим за key-off (сустейн/полка).
+                const int   lastIdx   = jmin(nodeCount - 1, jmax(1, keyOffSegmentIdx));
+                const float keyOnEnd  = nodeMsScaled[lastIdx];
+                const float t         = jlimit(0.0f, keyOnEnd, (float) elapsed);
+
+                int k = 1;
+                while (k < lastIdx && nodeMsScaled[k] < t) ++k;
+
+                // Позиция = доля времени сегмента вдоль отрезка кривой.
+                // Так высота шарика = реальная громкость в этот момент (Y линейна по уровню).
+                const float segDur = nodeMsScaled[k] - nodeMsScaled[k - 1];
+                const float f = (segDur > 0.001f)
+                                    ? jlimit(0.0f, 1.0f, (t - nodeMsScaled[k - 1]) / segDur)
+                                    : 0.0f;
+                const float bx = nodeX[k - 1] + (nodeX[k] - nodeX[k - 1]) * f;
+                const float by = nodeY[k - 1] + (nodeY[k] - nodeY[k - 1]) * f;
+
+                g.setColour(Theme::text.withAlpha(0.38f));
+                g.fillEllipse(bx - 8.0f, by - 8.0f, 16.0f, 16.0f);   // ореол
+                g.setColour(Theme::text);
+                g.fillEllipse(bx - 5.0f, by - 5.0f, 10.0f, 10.0f);
+                g.setColour(Theme::bg);
+                g.drawEllipse(bx - 5.0f, by - 5.0f, 10.0f, 10.0f, 1.5f);
+            }
+
+            g.setColour(Theme::text);
+            g.drawText(strName, getLocalBounds(), Justification::topRight, true);
+            return;
+        }
+
         // Envelope path — Y increases downward (screen coords)
         // intLevel 50% = SY99 level 0 (center line), 0% = bottom, 100% = top
-        g.setColour(Colours::darkorange);
+        g.setColour(Theme::accent);
         Path myPath;
         if (boolModeHold)
         {
@@ -144,25 +366,25 @@ public:
         myPath.closeSubPath();
 
         // Fill area under the curve — gradient bright orange at top, fade down
-        ColourGradient fillGrad { Colour(0xc0ff8c00), static_cast<float>(getWidth() / 2), 0,
-                                  Colour(0x20804000), static_cast<float>(getWidth() / 2),
+        ColourGradient fillGrad { Theme::accent.withAlpha(0.75f), static_cast<float>(getWidth() / 2), 0,
+                                  Theme::accent.darker(0.8f).withAlpha(0.125f), static_cast<float>(getWidth() / 2),
                                   static_cast<float>(getHeight()), false };
         g.setGradientFill(fillGrad);
         g.fillPath(myPath);
 
         // Stroke on top
-        g.setColour(Colour(0xe0ff8c00));
+        g.setColour(Theme::accent.withAlpha(0.88f));
         g.strokePath(myPath, PathStrokeType(2.5f));
 
         // Vertical dashed line at key-off boundary
         if (keyOffSegmentIdx >= 0 && keyOffSegmentIdx < arraySegment.size())
         {
             int koffX = arraySegment[keyOffSegmentIdx]->getPositionX() + 8 + arraySegment[keyOffSegmentIdx]->getX();
-            g.setColour(Colour(0x90ffff44));
+            g.setColour(Theme::amber.withAlpha(0.56f));
             float dashH = 5.0f, gapH = 4.0f;
             for (float ky = 0; ky < getHeight(); ky += dashH + gapH)
                 g.drawLine((float)koffX, ky, (float)koffX, jmin(ky + dashH, (float)getHeight()), 1.5f);
-            g.setColour(Colour(0xb0ffff44));
+            g.setColour(Theme::amber.withAlpha(0.69f));
             g.drawFittedText("KeyOff", koffX - 24, 16, 48, 11, Justification::centred, 1);
         }
 
@@ -183,10 +405,10 @@ public:
                 const int barY = 30, barH = 9;
 
                 // Fill
-                g.setColour(Colour(0x3500b8ff));
+                g.setColour(Theme::cyan.withAlpha(0.21f));
                 g.fillRect(slpX, barY, koffX - slpX, barH);
                 // Border
-                g.setColour(Colour(0xa000b8ff));
+                g.setColour(Theme::cyan.withAlpha(0.63f));
                 g.drawRect((float)slpX, (float)barY,
                            (float)(koffX - slpX), (float)barH, 1.5f);
                 // Vertical ticks at loop boundary
@@ -203,10 +425,10 @@ public:
             }
         }
 
-        g.setColour(Colours::white);
+        g.setColour(Theme::text);
         g.drawText(strName, getLocalBounds(), Justification::topRight, true);
 
-        g.setColour(Colour(0x80ffffff));
+        g.setColour(Theme::text.withAlpha(0.5f));
         g.drawFittedText("Rel: " + String(intRelease),
                          getWidth() - 60, 4, 56, 14, Justification::right, 1);
     }
@@ -253,6 +475,34 @@ public:
     {
         boolEasyDraw = easyDraw;
         resized();
+    }
+    /** RAMP-режим: кривая строится кумулятивно из (rate, level) сегментов,
+        стартовая точка зафиксирована на левом краю. Хуки скрываются. */
+    void setRampMode(bool on)
+    {
+        boolRampMode = on;
+        for (auto* s : arraySegment)
+            s->setVisible(! on);
+        repaint();
+    }
+    /** Стартовый уровень кривой в ramp-режиме (проценты 0-100). */
+    void setStartLevelPct(int pct)
+    {
+        intStartLevelPct = jlimit(0, 100, pct);
+        repaint();
+    }
+    /** Hold-режим для ramp-графика: первый сегмент = мгновенный подъём на пик +
+        линейная полка HT (5.7 мс/ед от значения R1), затем спады. */
+    void setRampHold(bool on)
+    {
+        boolRampHold = on;
+        repaint();
+    }
+    /** PARS / rate scaling (Slope, -7..+7). Влияет ТОЛЬКО на скорость бега «шарика»
+        по высоте сыгранной ноты (форма кривой рисуется для опорной ноты). */
+    void setRateScaling(int rs)
+    {
+        intRateScaling = jlimit(-7, 7, rs);
     }
     void setModeHold(bool trueOrFalse)
     {
@@ -325,6 +575,7 @@ public:
         segment->setValue(rate, level);
         segment->setRange (rateRange, levelRange); // 100 % = Range
         segment->setName(name);
+        segment->setVisible(! boolRampMode);  // в ramp-режиме хуки скрыты
         
   //      arrayHook[arrayHook.size()]->setTopRightPosition(getWidth(), getHeight());
 /*
@@ -380,6 +631,13 @@ private:
     int keyOffSegmentIdx = 4;
     int intHoldTime  = 0;   // HT: Key-On Delay Time (0..63), shifts segments right when boolModeHold
     int intLoopPoint = -1;  // SLP: sustain loop start segment index (1-4 for L1..L4, -1 = off)
+    bool boolRampMode = false;   // правильная Yamaha-семантика: rate = длительность рампы
+    bool boolRampHold = false;   // hold-режим: первый сегмент = полка HT вместо атаки R1
+    int intStartLevelPct = 0;    // стартовый уровень кривой в ramp-режиме (0-100%)
+    int intRateScaling   = 0;    // PARS/Slope (-7..+7) — масштаб скорости шарика по ноте
+
+    std::unique_ptr<VBlankAttachment> vblank;   // перерисовка по кадрам (шарик)
+    bool wasNoteActive = false;
 
     OwnedArray<Segment> arraySegment;
 

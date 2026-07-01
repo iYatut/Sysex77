@@ -9,6 +9,7 @@
 
 
 #pragma once
+#include "Theme.h"
 #include "DeviceModel.h"
 #include "LiveSynthState.h"
 #include "Sy99LibrarySession.h"
@@ -161,10 +162,10 @@ struct ConfigPage   : public Component, public ChangeListener, public Button::Li
         }
         else
         {
-            SYColAlt = Colours::black;
-            SYColLabel = Colours::grey;
-            SYColBackground = Colours::black;
-            SYColSelected = Colours::darkorange;
+            SYColAlt = Theme::panel;
+            SYColLabel = Theme::dim;
+            SYColBackground = Theme::bg;
+            SYColSelected = Theme::accent;
         //    SYModel = 1;
         }
      //   comboModel.setSelectedId(SYModel);
