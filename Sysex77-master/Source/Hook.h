@@ -11,6 +11,7 @@
 #pragma once
 
 #include "../JuceLibraryCode/JuceHeader.h"
+#include "Theme.h"
 
 //==============================================================================
 /*
@@ -49,7 +50,7 @@ public:
  
     void mouseEnter	(	const MouseEvent & 	event	) override
     {
-            myColor = Colour(0xffffffff);
+            myColor = Theme::text;   // hover-подсветка узла EG-графа (покраска, палитра Theme)
     }
     void mouseExit	(	const MouseEvent & 	event	) override
     {
