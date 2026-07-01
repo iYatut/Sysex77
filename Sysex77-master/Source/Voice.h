@@ -189,6 +189,7 @@ struct VoicePage   : public Component, public Slider::Listener, public ComboBox:
         // Этап 1: собрать переключатель элементов + плейсхолдер макросов,
         // затем один раз согласовать стартовое состояние (активен элемент 1).
         setupElementSwitcherAndMacros();
+        setupMixerColumn();              // Этап 3: правая колонка-микшер (bind к активному внутри)
         setActiveElement (1);
     }
     ~VoicePage()
@@ -196,6 +197,14 @@ struct VoicePage   : public Component, public Slider::Listener, public ComboBox:
         stopTimer();
         for (auto& k : macroKnobs)
             k.setLookAndFeel (nullptr);
+        // Этап 3: снять LookAndFeel и patch-dirty listener с крутилок микшер-колонки
+        // ДО разрушения mixerColLookAndFeel (крутилки не входят в remove/ setupEditorPatchDirtyListeners).
+        for (auto* s : { &mixerColLevel, &mixerColNoteShift, &mixerColNoteLimitLo, &mixerColNoteLimitHi,
+                         &mixerColVelLimitLo, &mixerColVelLimitHi, &mixerColOutput, &mixerColEfSend })
+        {
+            s->setLookAndFeel (nullptr);
+            s->removeListener (this);
+        }
         removeEditorPatchDirtyListeners();
         ensurePitchControlsParentedToCommonPanel();
           valueTreeVoice.removeListener(this);
@@ -252,6 +261,7 @@ struct VoicePage   : public Component, public Slider::Listener, public ComboBox:
         elSwitch2.setToggleState (activeElement == 2, juce::dontSendNotification);
         elSwitch3.setToggleState (activeElement == 3, juce::dontSendNotification);
         elSwitch4.setToggleState (activeElement == 4, juce::dontSendNotification);
+        bindMixerColumnToElement (activeElement);   // Этап 3: перепривязка микшера к активному элементу
         resized();
     }
 
@@ -322,6 +332,154 @@ struct VoicePage   : public Component, public Slider::Listener, public ComboBox:
             const int kx = cx + (cellW - knobSize) / 2;
             macroKnobs [(size_t) i].setBounds (kx, cy + 2, knobSize, knobSize);
             macroLabels[(size_t) i].setBounds (cx, cy + 2 + knobSize, cellW, 14);
+        }
+    }
+
+    // Этап 3: собрать правую колонку-микшер (один набор крутилок + подписи).
+    // Вызывать один раз из конструктора ПОСЛЕ setupElementSwitcherAndMacros().
+    void setupMixerColumn()
+    {
+        addAndMakeVisible (mixerColumn);
+
+        mixerTitle.setJustificationType (juce::Justification::centredLeft);
+        mixerTitle.setColour (juce::Label::ColourIds::textColourId, Theme::amber);
+        mixerColumn.addAndMakeVisible (mixerTitle);
+
+        MidiSlider* const knobs[] = {
+            &mixerColLevel, &mixerColNoteShift, &mixerColNoteLimitLo, &mixerColNoteLimitHi,
+            &mixerColVelLimitLo, &mixerColVelLimitHi, &mixerColOutput, &mixerColEfSend,
+        };
+        for (auto* k : knobs)
+        {
+            k->setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
+            k->setTextBoxStyle (juce::Slider::NoTextBox, false, 0, 0);
+            k->setLookAndFeel (&mixerColLookAndFeel);
+            k->setColour (juce::Slider::ColourIds::rotarySliderFillColourId, Theme::accent);
+            k->setPopupDisplayEnabled (true, true, &mixerColumn);
+            k->addListener (this);   // patch-dirty (по разу; rebind их не снимает)
+            mixerColumn.addAndMakeVisible (k);
+        }
+
+        Label* const labs[] = {
+            &mixerLabLevel, &mixerLabShift, &mixerLabNLo, &mixerLabNHi,
+            &mixerLabVLo, &mixerLabVHi, &mixerLabOut, &mixerLabSend,
+        };
+        for (auto* lab : labs)
+        {
+            lab->setJustificationType (juce::Justification::centred);
+            lab->setColour (juce::Label::ColourIds::textColourId, Theme::dim);
+            mixerColumn.addAndMakeVisible (lab);
+        }
+
+        bindMixerColumnToElement (activeElement);
+    }
+
+    // Этап 3: перепривязать один набор крутилок к активному элементу n (1..4).
+    // Фабрики setupMixerElX ставят LinearHorizontal и (через setRangeAndRound) сбрасывают
+    // LookAndFeel на lookNormal — поэтому ПОСЛЕ каждого вызова принудительно возвращаем Rotary + свой LookAndFeel.
+    void bindMixerColumnToElement (int n)
+    {
+        n = juce::jlimit (1, 4, n);
+        const uint8 off = (uint8) ((n - 1) * 0x20);
+
+        auto restyle = [this] (MidiSlider& s)
+        {
+            s.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
+            s.setLookAndFeel (&mixerColLookAndFeel);
+            s.setColour (juce::Slider::ColourIds::rotarySliderFillColourId, Theme::accent);
+            s.setTextBoxStyle (juce::Slider::NoTextBox, false, 0, 0);
+        };
+
+        // 6 параметров, смоделированных для всех 4 элементов.
+        setupMixerElLevel (mixerColLevel, off,
+                           n == 1 ? IDs::ELEMENT1VOLUME : n == 2 ? IDs::ELEMENT2VOLUME
+                         : n == 3 ? IDs::ELEMENT3VOLUME : IDs::ELEMENT4VOLUME);
+        restyle (mixerColLevel);
+
+        setupMixerElNoteShift (mixerColNoteShift, off,
+                              n == 1 ? IDs::ELEMENT1PITCH : n == 2 ? IDs::ELEMENT2PITCH
+                            : n == 3 ? IDs::ELEMENT3PITCH : IDs::ELEMENT4PITCH);
+        restyle (mixerColNoteShift);
+
+        setupMixerElNoteLimitLow (mixerColNoteLimitLo, off,
+                                 n == 1 ? IDs::ELEMENT1NOTELIMITLOW : n == 2 ? IDs::ELEMENT2NOTELIMITLOW
+                               : n == 3 ? IDs::ELEMENT3NOTELIMITLOW : IDs::ELEMENT4NOTELIMITLOW);
+        restyle (mixerColNoteLimitLo);
+
+        setupMixerElNoteLimitHigh (mixerColNoteLimitHi, off,
+                                  n == 1 ? IDs::ELEMENT1NOTELIMITHIGH : n == 2 ? IDs::ELEMENT2NOTELIMITHIGH
+                                : n == 3 ? IDs::ELEMENT3NOTELIMITHIGH : IDs::ELEMENT4NOTELIMITHIGH);
+        restyle (mixerColNoteLimitHi);
+
+        setupMixerElVelocityLimitLow (mixerColVelLimitLo, off,
+                                     n == 1 ? IDs::ELEMENT1VELOCITYLIMITLOW : n == 2 ? IDs::ELEMENT2VELOCITYLIMITLOW
+                                   : n == 3 ? IDs::ELEMENT3VELOCITYLIMITLOW : IDs::ELEMENT4VELOCITYLIMITLOW);
+        restyle (mixerColVelLimitLo);
+
+        setupMixerElVelocityLimitHigh (mixerColVelLimitHi, off,
+                                      n == 1 ? IDs::ELEMENT1VELOCITYLIMITHIGH : n == 2 ? IDs::ELEMENT2VELOCITYLIMITHIGH
+                                    : n == 3 ? IDs::ELEMENT3VELOCITYLIMITHIGH : IDs::ELEMENT4VELOCITYLIMITHIGH);
+        restyle (mixerColVelLimitHi);
+
+        // Output / Effect Send Level: в ValueTree (Values.h) смоделированы только El1/El2
+        // (нет ELEMENT3/4 OUTSEL/EFSENDLVL, а Values.h — вне разрешённого файла).
+        // Для El3/El4 отвязываем и отключаем — без мёртвого контрола (§1): отключённая крутилка,
+        // как placeholder макросов Этапа 1, честно обозначает «не редактируется для этого элемента».
+        if (n == 1 || n == 2)
+        {
+            setupMixerElOutsel    (mixerColOutput, off, n == 1 ? IDs::ELEMENT1OUTSEL    : IDs::ELEMENT2OUTSEL);
+            setupMixerElEfsendlvl (mixerColEfSend, off, n == 1 ? IDs::ELEMENT1EFSENDLVL : IDs::ELEMENT2EFSENDLVL);
+            mixerColOutput.setEnabled (true);
+            mixerColEfSend.setEnabled (true);
+        }
+        else
+        {
+            mixerColOutput.getValueObject().referTo (juce::Value());
+            mixerColEfSend.getValueObject().referTo (juce::Value());
+            mixerColOutput.setValue (0, juce::dontSendNotification);
+            mixerColEfSend.setValue (0, juce::dontSendNotification);
+            mixerColOutput.setEnabled (false);
+            mixerColEfSend.setEnabled (false);
+        }
+        restyle (mixerColOutput);
+        restyle (mixerColEfSend);
+
+        mixerTitle.setText ("MIXER · EL " + juce::String (n), juce::dontSendNotification);
+        mixerColumn.repaint();
+        layoutMixerColumn();
+    }
+
+    // Этап 3: раскладка микшер-колонки (координаты локальны mixerColumn):
+    // заголовок сверху + сетка 2×4 крутилок с подписями.
+    void layoutMixerColumn()
+    {
+        auto area = mixerColumn.getLocalBounds();
+        mixerTitle.setBounds (area.removeFromTop (22));
+        area.removeFromTop (4);
+
+        MidiSlider* const knobs[] = {
+            &mixerColLevel, &mixerColNoteShift, &mixerColNoteLimitLo, &mixerColNoteLimitHi,
+            &mixerColVelLimitLo, &mixerColVelLimitHi, &mixerColOutput, &mixerColEfSend,
+        };
+        Label* const labs[] = {
+            &mixerLabLevel, &mixerLabShift, &mixerLabNLo, &mixerLabNHi,
+            &mixerLabVLo, &mixerLabVHi, &mixerLabOut, &mixerLabSend,
+        };
+
+        const int cols = 2, rows = 4;
+        const int cellW = juce::jmax (1, area.getWidth()  / cols);
+        const int cellH = juce::jmax (1, area.getHeight() / rows);
+        const int knobSize = juce::jmin (cellW - 8, cellH - 20);
+
+        for (int i = 0; i < 8; ++i)
+        {
+            const int r  = i / cols;
+            const int c  = i % cols;
+            const int cx = area.getX() + c * cellW;
+            const int cy = area.getY() + r * cellH;
+            const int kx = cx + (cellW - knobSize) / 2;
+            knobs[(size_t) i]->setBounds (kx, cy + 2, knobSize, knobSize);
+            labs [(size_t) i]->setBounds (cx, cy + 2 + knobSize, cellW, 14);
         }
     }
 
@@ -1794,9 +1952,12 @@ void setNombreElements (int nombre)
         editAfm1.setBounds (editorArea);    editAfm2.setBounds (editorArea);
         editAfm3.setBounds (editorArea);    editAfm4.setBounds (editorArea);
 
-        // Правая колонка — Voice Common Params.
-        commonPanel.setBounds (right);
-        layoutCommonPanel();
+        // Правая колонка — микшер активного элемента (Этап 3).
+        // commonPanel остаётся доступен через свою вкладку Common; в новой раскладке скрыт (не reparent).
+        commonPanel.setVisible (false);
+        mixerColumn.setVisible (true);
+        mixerColumn.setBounds (right);
+        layoutMixerColumn();
     }
 
     void resizedLegacy()
@@ -1833,6 +1994,9 @@ void setNombreElements (int nombre)
         element4.setBounds(10,  52 + (hGrid*3), wGrid,hGrid) ;
 
         // Voice Common Params panel — right column under the master volume slider.
+        // Легаси-раскладка не использует микшер-колонку Этапа 3: скрыть её, вернуть commonPanel.
+        mixerColumn.setVisible (false);
+        commonPanel.setVisible (true);
         const int panelX = (int) (wGrid + 20);
         const int panelY = 52;
         const int panelW = getWidth() - panelX - 10;
@@ -1958,6 +2122,21 @@ void setNombreElements (int nombre)
     std::array<juce::Slider, 8> macroKnobs;
     std::array<juce::Label,  8> macroLabels;
     FiltreControlLookAndFeel    macroKnobLookAndFeel;
+
+    // -------- Этап 3 редизайна: правая колонка = микшер активного элемента --------
+    // ОДИН набор крутилок; перепривязка адреса+ValueTree через bindMixerColumnToElement().
+    // Rebind безопасен: MidiSlider слушает только глобальный valueSysexIn, поэтому
+    // setMidiSysex + referTo не добавляют/не снимают listeners (утечек нет).
+    // LookAndFeel объявлен ДО крутилок, чтобы пережить их при разрушении (плюс явный сброс в ~VoicePage).
+    FiltreControlLookAndFeel    mixerColLookAndFeel;
+    Component  mixerColumn;
+    Label      mixerTitle;
+    MidiSlider mixerColLevel, mixerColNoteShift, mixerColNoteLimitLo, mixerColNoteLimitHi,
+               mixerColVelLimitLo, mixerColVelLimitHi, mixerColOutput, mixerColEfSend;
+    Label      mixerLabLevel { "Level", "Level" }, mixerLabShift { "Shift", "Shift" },
+               mixerLabNLo   { "NLo",   "NLo"   }, mixerLabNHi   { "NHi",   "NHi"   },
+               mixerLabVLo   { "VLo",   "VLo"   }, mixerLabVHi   { "VHi",   "VHi"   },
+               mixerLabOut   { "Out",   "Out"   }, mixerLabSend  { "Send",  "Send"  };
 
     // VNAM receive: 10-char buffer fed by incoming SysEx 02 00 00 01..0A.
     // Initialised to spaces so any partial update still renders cleanly.
