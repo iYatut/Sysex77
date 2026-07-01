@@ -190,6 +190,7 @@ struct VoicePage   : public Component, public Slider::Listener, public ComboBox:
         // затем один раз согласовать стартовое состояние (активен элемент 1).
         setupElementSwitcherAndMacros();
         setupMixerColumn();              // Этап 3: правая колонка-микшер (bind к активному внутри)
+        setupLeftColumns();              // Этап 4b: контекстная левая колонка (Volume/Filter EG)
         setActiveElement (1);
     }
     ~VoicePage()
@@ -205,6 +206,13 @@ struct VoicePage   : public Component, public Slider::Listener, public ComboBox:
             s->setLookAndFeel (nullptr);
             s->removeListener (this);
         }
+        // Этап 4b: снять LookAndFeel и patch-dirty listener с EG-крутилок левой колонки
+        // ДО разрушения volEgLookAndFeel/filtEgLookAndFeel (они объявлены раньше массивов).
+        for (auto& s : volEgSliders)  { s.setLookAndFeel (nullptr); s.removeListener (this); }
+        for (auto& s : filtEgSliders) { s.setLookAndFeel (nullptr); s.removeListener (this); }
+        btExpandVolEg.removeListener (this);
+        btExpandFiltEg.removeListener (this);
+        btBackToMacros.removeListener (this);
         removeEditorPatchDirtyListeners();
         ensurePitchControlsParentedToCommonPanel();
           valueTreeVoice.removeListener(this);
@@ -262,6 +270,10 @@ struct VoicePage   : public Component, public Slider::Listener, public ComboBox:
         elSwitch3.setToggleState (activeElement == 3, juce::dontSendNotification);
         elSwitch4.setToggleState (activeElement == 4, juce::dontSendNotification);
         bindMixerColumnToElement (activeElement);   // Этап 3: перепривязка микшера к активному элементу
+        bindEgColumnsToElement (activeElement);     // Этап 4b: EG-параметры следуют активному элементу
+        // В Filter-режиме центр показывает Filter EG (иначе followSynthElementVolumeEg выше вернул бы Volume).
+        if (leftColMode == LeftColMode::FilterEG)
+            followSynthElementFilterEg (activeElement);
         resized();
     }
 
@@ -481,6 +493,222 @@ struct VoicePage   : public Component, public Slider::Listener, public ComboBox:
             knobs[(size_t) i]->setBounds (kx, cy + 2, knobSize, knobSize);
             labs [(size_t) i]->setBounds (cx, cy + 2 + knobSize, cellW, 14);
         }
+    }
+
+    // Этап 4b: центр показывает Filter EG активного элемента (editFilter{n}).
+    // Зеркало followSynthElementVolumeEg, но для Filter-редактора.
+    void followSynthElementFilterEg (int element)
+    {
+        editWave1.setVisible(false); editAfm1.setVisible(false); editFilter1.setVisible(false);
+        editWave2.setVisible(false); editAfm2.setVisible(false); editFilter2.setVisible(false);
+        editWave3.setVisible(false); editAfm3.setVisible(false); editFilter3.setVisible(false);
+        editWave4.setVisible(false); editAfm4.setVisible(false); editFilter4.setVisible(false);
+
+        switch (element)
+        {
+            case 1: editFilter1.setVisible(true); break;
+            case 2: editFilter2.setVisible(true); break;
+            case 3: editFilter3.setVisible(true); break;
+            case 4: editFilter4.setVisible(true); break;
+            default: break;
+        }
+    }
+
+    // Этап 4b: единый ре-стайл EG-крутилки после setRangeAndRound (он сбрасывает LookAndFeel).
+    void restyleEgSlider (MidiSlider& s, juce::Colour fill, juce::LookAndFeel& laf)
+    {
+        s.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
+        s.setLookAndFeel (&laf);
+        s.setColour (juce::Slider::ColourIds::rotarySliderFillColourId, fill);
+        s.setTextBoxStyle (juce::Slider::NoTextBox, false, 0, 0);
+    }
+
+    // Этап 4b: собрать контейнеры Volume EG / Filter EG (по разу из конструктора).
+    // Дубли параметров EG: НЕ reparent живых редакторов — независимые MidiSlider,
+    // referTo к тем же ValueTree-свойствам + setMidiSysex с ТЕМИ ЖЕ адресами
+    // (см. WaveEg.h / Filter1.h). Перепривязка на активный элемент — bindEgColumnsToElement().
+    void setupLeftColumns()
+    {
+        addAndMakeVisible (volEgColumn);
+        addAndMakeVisible (filtEgColumn);
+
+        volEgTitle.setJustificationType (juce::Justification::centredLeft);
+        volEgTitle.setColour (juce::Label::ColourIds::textColourId, Theme::accent);
+        volEgColumn.addAndMakeVisible (volEgTitle);
+
+        filtEgTitle.setJustificationType (juce::Justification::centredLeft);
+        filtEgTitle.setColour (juce::Label::ColourIds::textColourId, Theme::cyan);
+        filtEgColumn.addAndMakeVisible (filtEgTitle);
+
+        static const char* const volNames[kNumVolEg] =
+            { "R1", "R2", "R3", "R4", "RR1", "L2", "L3", "Slope" };
+        for (int i = 0; i < kNumVolEg; ++i)
+        {
+            auto& s = volEgSliders[(size_t) i];
+            restyleEgSlider (s, Theme::accent, volEgLookAndFeel);
+            s.setPopupDisplayEnabled (true, true, &volEgColumn);
+            s.addListener (this);   // patch-dirty (по разу; rebind его не снимает)
+            volEgColumn.addAndMakeVisible (s);
+
+            auto& lab = volEgLabels[(size_t) i];
+            lab.setText (volNames[i], juce::dontSendNotification);
+            lab.setJustificationType (juce::Justification::centred);
+            lab.setColour (juce::Label::ColourIds::textColourId, Theme::dim);
+            volEgColumn.addAndMakeVisible (lab);
+        }
+
+        static const char* const filtNames[kNumFiltEg] =
+            { "R1", "R2", "R3", "R4", "RR1", "L0", "L1", "L2", "L3", "L4", "Slope" };
+        for (int i = 0; i < kNumFiltEg; ++i)
+        {
+            auto& s = filtEgSliders[(size_t) i];
+            restyleEgSlider (s, Theme::cyan, filtEgLookAndFeel);
+            s.setPopupDisplayEnabled (true, true, &filtEgColumn);
+            s.addListener (this);   // patch-dirty (по разу; rebind его не снимает)
+            filtEgColumn.addAndMakeVisible (s);
+
+            auto& lab = filtEgLabels[(size_t) i];
+            lab.setText (filtNames[i], juce::dontSendNotification);
+            lab.setJustificationType (juce::Justification::centred);
+            lab.setColour (juce::Label::ColourIds::textColourId, Theme::dim);
+            filtEgColumn.addAndMakeVisible (lab);
+        }
+
+        for (auto* b : { &btExpandVolEg, &btExpandFiltEg, &btBackToMacros })
+        {
+            b->setClickingTogglesState (false);
+            b->setColour (juce::TextButton::ColourIds::buttonColourId, Theme::raised);
+            b->setColour (juce::TextButton::ColourIds::textColourOffId, Theme::text);
+            b->addListener (this);
+            addAndMakeVisible (*b);
+        }
+
+        bindEgColumnsToElement (activeElement);
+        applyLeftColMode();
+    }
+
+    // Этап 4b: перепривязать EG-крутилки левой колонки к активному элементу n (1..4).
+    // Адреса и IDs скопированы ДОСЛОВНО из WaveEg.h (Volume, b3=0x07) и Filter1.h (Filter, b3=0x00);
+    // смещение элемента (n-1)*0x20 в байте b4 — как в исходных редакторах.
+    void bindEgColumnsToElement (int n)
+    {
+        n = juce::jlimit (1, 4, n);
+        const int off = (n - 1) * 0x20;
+        const juce::String e (n);
+
+        // ---- Volume EG (AWM Amp EG): b3=0x07, b4=off, b6=NN. R1..R4,RR1,L2,L3 = 0..63; Slope = -7..7.
+        static const int         volNN[kNumVolEg] = { 0x50, 0x51, 0x52, 0x53, 0x54, 0x55, 0x56, 0x57 };
+        static const char* const volId[kNumVolEg] =
+            { "EGAWMVOL_R1_E", "EGAWMVOL_R2_E", "EGAWMVOL_R3_E", "EGAWMVOL_R4_E",
+              "EGAWMVOL_RR1_E", "EGAWMVOL_L2_E", "EGAWMVOL_L3_E", "EGAWMVOL_SLOPE_E" };
+        for (int i = 0; i < kNumVolEg; ++i)
+        {
+            auto& s = volEgSliders[(size_t) i];
+            int sysex[9] = { 0x43, 0x10, 0x34, 0x07, off, 0x00, volNN[i], 0x00, 0 };
+            s.setMidiSysex (sysex);
+            if (i == kNumVolEg - 1) s.setRangeAndRound (-7, 7, 0);   // Slope (PARS)
+            else                    s.setRangeAndRound (0, 63, 0);
+            s.getValueObject().referTo (valueTreeVoice.getPropertyAsValue (volId[i] + e, &undoManager));
+            restyleEgSlider (s, Theme::accent, volEgLookAndFeel);
+        }
+
+        // ---- Filter EG: b3=0x00, b4=off, b6=NN. R1..R4,RR1 = 0..63; L0..L4 = -64..63; Slope = -7..7.
+        static const int filtNN[kNumFiltEg] =
+            { 0x03, 0x04, 0x05, 0x06, 0x07, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x10 };
+        const juce::Identifier* const filtIds[4][kNumFiltEg] =
+        {
+            { &IDs::ELEMENT1EGFILTRER1, &IDs::ELEMENT1EGFILTRER2, &IDs::ELEMENT1EGFILTRER3,
+              &IDs::ELEMENT1EGFILTRER4, &IDs::ELEMENT1EGFILTRERR1,
+              &IDs::ELEMENT1EGFILTRELEVEL0, &IDs::ELEMENT1EGFILTRELEVEL1, &IDs::ELEMENT1EGFILTRELEVEL2,
+              &IDs::ELEMENT1EGFILTRELEVEL3, &IDs::ELEMENT1EGFILTRELEVEL4, &IDs::ELEMENT1SLOPEFILTRE },
+            { &IDs::ELEMENT2EGFILTRER1, &IDs::ELEMENT2EGFILTRER2, &IDs::ELEMENT2EGFILTRER3,
+              &IDs::ELEMENT2EGFILTRER4, &IDs::ELEMENT2EGFILTRERR1,
+              &IDs::ELEMENT2EGFILTRELEVEL0, &IDs::ELEMENT2EGFILTRELEVEL1, &IDs::ELEMENT2EGFILTRELEVEL2,
+              &IDs::ELEMENT2EGFILTRELEVEL3, &IDs::ELEMENT2EGFILTRELEVEL4, &IDs::ELEMENT2SLOPEFILTRE },
+            { &IDs::ELEMENT3EGFILTRER1, &IDs::ELEMENT3EGFILTRER2, &IDs::ELEMENT3EGFILTRER3,
+              &IDs::ELEMENT3EGFILTRER4, &IDs::ELEMENT3EGFILTRERR1,
+              &IDs::ELEMENT3EGFILTRELEVEL0, &IDs::ELEMENT3EGFILTRELEVEL1, &IDs::ELEMENT3EGFILTRELEVEL2,
+              &IDs::ELEMENT3EGFILTRELEVEL3, &IDs::ELEMENT3EGFILTRELEVEL4, &IDs::ELEMENT3SLOPEFILTRE },
+            { &IDs::ELEMENT4EGFILTRER1, &IDs::ELEMENT4EGFILTRER2, &IDs::ELEMENT4EGFILTRER3,
+              &IDs::ELEMENT4EGFILTRER4, &IDs::ELEMENT4EGFILTRERR1,
+              &IDs::ELEMENT4EGFILTRELEVEL0, &IDs::ELEMENT4EGFILTRELEVEL1, &IDs::ELEMENT4EGFILTRELEVEL2,
+              &IDs::ELEMENT4EGFILTRELEVEL3, &IDs::ELEMENT4EGFILTRELEVEL4, &IDs::ELEMENT4SLOPEFILTRE },
+        };
+        for (int i = 0; i < kNumFiltEg; ++i)
+        {
+            auto& s = filtEgSliders[(size_t) i];
+            int sysex[9] = { 0x43, 0x10, 0x34, 0x00, off, 0x00, filtNN[i], 0x00, 0 };
+            s.setMidiSysex (sysex);
+            if      (i == kNumFiltEg - 1) s.setRangeAndRound (-7, 7, 0);    // Slope
+            else if (i >= 5)              s.setRangeAndRound (-64, 63, 0);  // L0..L4 (знаковые уровни)
+            else                          s.setRangeAndRound (0, 63, 0);    // R1..R4, RR1
+            s.getValueObject().referTo (valueTreeVoice.getPropertyAsValue (*filtIds[n - 1][i], &undoManager));
+            restyleEgSlider (s, Theme::cyan, filtEgLookAndFeel);
+        }
+    }
+
+    // Этап 4b: показать/скрыть колонки и кнопки согласно leftColMode.
+    // ВНИМАНИЕ: этот метод зовёт resized(); resized() НЕ должен звать applyLeftColMode() (без рекурсии).
+    void applyLeftColMode()
+    {
+        const bool macros = (leftColMode == LeftColMode::Macros);
+        const bool volEg  = (leftColMode == LeftColMode::VolumeEG);
+        const bool filtEg = (leftColMode == LeftColMode::FilterEG);
+
+        macroColumn.setVisible (macros);
+        volEgColumn.setVisible (volEg);
+        filtEgColumn.setVisible (filtEg);
+
+        btExpandVolEg.setVisible  (macros);
+        btExpandFiltEg.setVisible (macros);
+        btBackToMacros.setVisible (! macros);
+
+        // В EG-режиме правая микшер-колонка скрыта (разворот центра на её место — в resized()).
+        mixerColumn.setVisible (macros);
+
+        // Центр показывает граф нужной огибающей активного элемента.
+        if      (volEg)  followSynthElementVolumeEg (activeElement);   // editWave{n} + setTabVolume()
+        else if (filtEg) followSynthElementFilterEg (activeElement);   // editFilter{n}
+        else             followSynthElementVolumeEg (activeElement);   // возврат к макросам: граф Volume по умолч.
+
+        resized();
+    }
+
+    // Этап 4b: раскладка сетки EG-крутилок (координаты локальны контейнеру).
+    void layoutEgGrid (juce::Rectangle<int> area, MidiSlider* sliders, juce::Label* labels, int count)
+    {
+        const int cols = 2;
+        const int rows = juce::jmax (1, (count + cols - 1) / cols);
+        const int cellW = juce::jmax (1, area.getWidth()  / cols);
+        const int cellH = juce::jmax (1, area.getHeight() / rows);
+        const int knobSize = juce::jmin (cellW - 8, cellH - 20);
+
+        for (int i = 0; i < count; ++i)
+        {
+            const int r  = i / cols;
+            const int c  = i % cols;
+            const int cx = area.getX() + c * cellW;
+            const int cy = area.getY() + r * cellH;
+            const int kx = cx + (cellW - knobSize) / 2;
+            sliders[(size_t) i].setBounds (kx, cy + 2, knobSize, knobSize);
+            labels [(size_t) i].setBounds (cx, cy + 2 + knobSize, cellW, 14);
+        }
+    }
+
+    void layoutVolEgColumn()
+    {
+        auto area = volEgColumn.getLocalBounds();
+        volEgTitle.setBounds (area.removeFromTop (22));
+        area.removeFromTop (4);
+        layoutEgGrid (area, volEgSliders.data(), volEgLabels.data(), kNumVolEg);
+    }
+
+    void layoutFiltEgColumn()
+    {
+        auto area = filtEgColumn.getLocalBounds();
+        filtEgTitle.setBounds (area.removeFromTop (22));
+        area.removeFromTop (4);
+        layoutEgGrid (area, filtEgSliders.data(), filtEgLabels.data(), kNumFiltEg);
     }
 
         virtual void broughtToFront() override
@@ -1694,6 +1922,11 @@ struct VoicePage   : public Component, public Slider::Listener, public ComboBox:
         if (button == &elSwitch3) { setActiveElement (3); return; }
         if (button == &elSwitch4) { setActiveElement (4); return; }
 
+        // Этап 4b: переключение контекстной левой колонки.
+        if (button == &btExpandVolEg)  { leftColMode = LeftColMode::VolumeEG; applyLeftColMode(); return; }
+        if (button == &btExpandFiltEg) { leftColMode = LeftColMode::FilterEG; applyLeftColMode(); return; }
+        if (button == &btBackToMacros) { leftColMode = LeftColMode::Macros;   applyLeftColMode(); return; }
+
         if (button == &btVoicePrev)
         {
             stepLibraryVoiceSlot (-1);
@@ -1925,14 +2158,39 @@ void setNombreElements (int nombre)
         auto body = content.reduced (10, 0);
         body.removeFromBottom (6);
 
-        // 3 колонки: макросы | центр | микшер (common).
+        // 3 колонки: (макросы | Volume EG | Filter EG) | центр | микшер (common).
         auto left  = body.removeFromLeft (160);   body.removeFromLeft (10);
         auto right = body.removeFromRight (230);   body.removeFromRight (10);
         auto centre = body;
 
-        // Левая колонка — плейсхолдер макросов.
+        const bool egMode = (leftColMode != LeftColMode::Macros);
+
+        // Шапка левой колонки: в режиме макросов — кнопки ⤢, в EG-режиме — «↩ макросы».
+        auto leftHeader = left.removeFromTop (24);
+        left.removeFromTop (4);
+        {
+            const int gap = 6;
+            const int bw  = (leftHeader.getWidth() - gap) / 2;
+            btExpandVolEg.setBounds  (leftHeader.getX(),           leftHeader.getY(), bw, leftHeader.getHeight());
+            btExpandFiltEg.setBounds (leftHeader.getX() + bw + gap, leftHeader.getY(), bw, leftHeader.getHeight());
+            btBackToMacros.setBounds (leftHeader);
+        }
+
+        // Левая колонка — один из трёх контейнеров занимает одну и ту же область;
+        // видимость управляется applyLeftColMode(), здесь только раскладываем видимый.
         macroColumn.setBounds (left);
-        layoutMacroColumn();
+        volEgColumn.setBounds (left);
+        filtEgColumn.setBounds (left);
+        if      (leftColMode == LeftColMode::VolumeEG) layoutVolEgColumn();
+        else if (leftColMode == LeftColMode::FilterEG) layoutFiltEgColumn();
+        else                                           layoutMacroColumn();
+
+        // В EG-режиме микшер скрыт, центр «разворачивается» на освободившуюся правую колонку.
+        if (egMode)
+        {
+            mixerColumn.setVisible (false);
+            centre = centre.getUnion (right);
+        }
 
         // Центр — strip активного элемента сверху, активный редактор ниже.
         const int stripH = 44;
@@ -1952,12 +2210,15 @@ void setNombreElements (int nombre)
         editAfm1.setBounds (editorArea);    editAfm2.setBounds (editorArea);
         editAfm3.setBounds (editorArea);    editAfm4.setBounds (editorArea);
 
-        // Правая колонка — микшер активного элемента (Этап 3).
+        // Правая колонка — микшер активного элемента (Этап 3), только в режиме макросов.
         // commonPanel остаётся доступен через свою вкладку Common; в новой раскладке скрыт (не reparent).
         commonPanel.setVisible (false);
-        mixerColumn.setVisible (true);
-        mixerColumn.setBounds (right);
-        layoutMixerColumn();
+        if (! egMode)
+        {
+            mixerColumn.setVisible (true);
+            mixerColumn.setBounds (right);
+            layoutMixerColumn();
+        }
     }
 
     void resizedLegacy()
@@ -2137,6 +2398,38 @@ void setNombreElements (int nombre)
                mixerLabNLo   { "NLo",   "NLo"   }, mixerLabNHi   { "NHi",   "NHi"   },
                mixerLabVLo   { "VLo",   "VLo"   }, mixerLabVHi   { "VHi",   "VHi"   },
                mixerLabOut   { "Out",   "Out"   }, mixerLabSend  { "Send",  "Send"  };
+
+    // -------- Этап 4b: контекстная левая колонка (макросы ⇄ Volume EG ⇄ Filter EG) --------
+    // По кнопке ⤢ левая колонка заменяет макросы на параметры огибающей; «↩ макросы» возвращает.
+    // Дубли EG-параметров: НЕ reparent живых редакторов — независимые MidiSlider с referTo
+    // к тем же ValueTree-свойствам + setMidiSysex с ТЕМИ ЖЕ адресами (WaveEg.h / Filter1.h).
+    // Rebind безопасен: MidiSlider слушает только глобальный valueSysexIn (churn listeners нет).
+    // LookAndFeel объявлены ДО массивов крутилок, чтобы пережить их при разрушении.
+    enum class LeftColMode { Macros, VolumeEG, FilterEG };
+    LeftColMode leftColMode = LeftColMode::Macros;
+
+    FiltreControlLookAndFeel volEgLookAndFeel;
+    FiltreControlLookAndFeel filtEgLookAndFeel;
+
+    Component volEgColumn;
+    Component filtEgColumn;
+    Label volEgTitle  { "", "Volume EG \xc2\xb7 \xd0\xbf\xd0\xb0\xd1\x80\xd0\xb0\xd0\xbc\xd0\xb5\xd1\x82\xd1\x80\xd1\x8b" };
+    Label filtEgTitle { "", "Filter EG \xc2\xb7 \xd0\xbf\xd0\xb0\xd1\x80\xd0\xb0\xd0\xbc\xd0\xb5\xd1\x82\xd1\x80\xd1\x8b" };
+
+    // Volume EG (AWM Amp EG): R1,R2,R3,R4,RR1,L2,L3,Slope — адреса b3=0x07 (см. WaveEg.h).
+    static constexpr int kNumVolEg = 8;
+    std::array<MidiSlider, (size_t) kNumVolEg> volEgSliders;
+    std::array<juce::Label, (size_t) kNumVolEg> volEgLabels;
+
+    // Filter EG: R1,R2,R3,R4,RR1,L0,L1,L2,L3,L4,Slope — адреса b3=0x00 (см. Filter1.h).
+    static constexpr int kNumFiltEg = 11;
+    std::array<MidiSlider, (size_t) kNumFiltEg> filtEgSliders;
+    std::array<juce::Label, (size_t) kNumFiltEg> filtEgLabels;
+
+    // Кнопки режима левой колонки (кладём на VoicePage, позиционируем в resized()).
+    TextButton btExpandVolEg  { "\xe2\xa4\xa2 Vol EG" };
+    TextButton btExpandFiltEg { "\xe2\xa4\xa2 Filt EG" };
+    TextButton btBackToMacros { "\xe2\x86\xa9 \xd0\xbc\xd0\xb0\xd0\xba\xd1\x80\xd0\xbe\xd1\x81\xd1\x8b" };
 
     // VNAM receive: 10-char buffer fed by incoming SysEx 02 00 00 01..0A.
     // Initialised to spaces so any partial update still renders cleanly.
