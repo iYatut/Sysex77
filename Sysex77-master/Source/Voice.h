@@ -328,24 +328,11 @@ struct VoicePage   : public Component, public Slider::Listener, public ComboBox:
         virtual void broughtToFront() override
     {
     Logger::writeToLog("Voice: BroughtToFront");
-   
-        editWave1.setVisible(false);
-        editAfm1.setVisible(false);
-        editFilter1.setVisible(false);
-    
-        editWave2.setVisible(false);
-        editAfm2.setVisible(false);
-        editFilter2.setVisible(false);
 
-        editWave2.setVisible(false);
-        editAfm2.setVisible(false);
-        editFilter2.setVisible(false);
-
-        editWave2.setVisible(false);
-        editAfm2.setVisible(false);
-        editFilter2.setVisible(false);
-
-        
+        // Новая раскладка: при выходе страницы на передний план держим видимым
+        // редактор активного элемента, а не гасим центр (иначе пустой центр = §1 тупик).
+        if (useNewLayout)
+            setActiveElement (activeElement);
     }
     
     void changeListenerCallback (ChangeBroadcaster* source) override
