@@ -185,10 +185,17 @@ struct VoicePage   : public Component, public Slider::Listener, public ComboBox:
             Logger::writeToLog ("Error: could not connect to UDP port 9001.");
 
         setupEditorPatchDirtyListeners();
+
+        // Этап 1: собрать переключатель элементов + плейсхолдер макросов,
+        // затем один раз согласовать стартовое состояние (активен элемент 1).
+        setupElementSwitcherAndMacros();
+        setActiveElement (1);
     }
     ~VoicePage()
     {
         stopTimer();
+        for (auto& k : macroKnobs)
+            k.setLookAndFeel (nullptr);
         removeEditorPatchDirtyListeners();
         ensurePitchControlsParentedToCommonPanel();
           valueTreeVoice.removeListener(this);
@@ -202,6 +209,10 @@ struct VoicePage   : public Component, public Slider::Listener, public ComboBox:
         btReadVoiceFromSy99.removeListener (this);
         btVoicePrev.removeListener (this);
         btVoiceNext.removeListener (this);
+        elSwitch1.removeListener (this);
+        elSwitch2.removeListener (this);
+        elSwitch3.removeListener (this);
+        elSwitch4.removeListener (this);
         valueSysexIn.removeListener(this);
         bankSelectedVoiceNameValue.removeListener(this);
         bankVoiceSlotApplyTrigger.removeListener(this);
@@ -209,6 +220,111 @@ struct VoicePage   : public Component, public Slider::Listener, public ComboBox:
     
     #include "ValueTrees.h"
     
+    // Редактор следует за синтезатором: показать Volume EG того элемента (1..4),
+    // параметры которого сейчас правят на железе. Прячем все виды элементов, показываем нужный.
+    void followSynthElementVolumeEg (int element)
+    {
+        editWave1.setVisible(false); editAfm1.setVisible(false); editFilter1.setVisible(false);
+        editWave2.setVisible(false); editAfm2.setVisible(false); editFilter2.setVisible(false);
+        editWave3.setVisible(false); editAfm3.setVisible(false); editFilter3.setVisible(false);
+        editWave4.setVisible(false); editAfm4.setVisible(false); editFilter4.setVisible(false);
+
+        switch (element)
+        {
+            case 1: editWave1.setVisible(true); editWave1.setTabVolume(); break;
+            case 2: editWave2.setVisible(true); editWave2.setTabVolume(); break;
+            case 3: editWave3.setVisible(true); editWave3.setTabVolume(); break;
+            case 4: editWave4.setVisible(true); editWave4.setTabVolume(); break;
+            default: break;
+        }
+    }
+
+    // Этап 1: показать один элемент на экране. Строит переключатель+макросы один раз.
+    void setActiveElement (int n)
+    {
+        activeElement = juce::jlimit (1, 4, n);
+        element1.setVisible (activeElement == 1);
+        element2.setVisible (activeElement == 2);
+        element3.setVisible (activeElement == 3);
+        element4.setVisible (activeElement == 4);
+        followSynthElementVolumeEg (activeElement);   // показать редактор активного (Volume по умолч.)
+        elSwitch1.setToggleState (activeElement == 1, juce::dontSendNotification);
+        elSwitch2.setToggleState (activeElement == 2, juce::dontSendNotification);
+        elSwitch3.setToggleState (activeElement == 3, juce::dontSendNotification);
+        elSwitch4.setToggleState (activeElement == 4, juce::dontSendNotification);
+        resized();
+    }
+
+    // Этап 1: настройка переключателя элементов и плейсхолдера макросов (леса).
+    void setupElementSwitcherAndMacros()
+    {
+        auto setupSwitch = [this] (TextButton& b)
+        {
+            b.setClickingTogglesState (true);
+            b.setRadioGroupId (7701);
+            b.setColour (TextButton::ColourIds::buttonOnColourId, Theme::accent);
+            b.addListener (this);
+            addAndMakeVisible (b);
+        };
+        setupSwitch (elSwitch1);
+        setupSwitch (elSwitch2);
+        setupSwitch (elSwitch3);
+        setupSwitch (elSwitch4);
+        elSwitch1.setToggleState (true, juce::dontSendNotification);
+
+        addAndMakeVisible (macroColumn);
+
+        // Заголовок колонки макросов. Крутилки ниже — неактивны до Этапа 6
+        // (это строительные леса, не мёртвые кнопки: колонка обозначает будущий блок).
+        macroTitle.setText ("MACROS", juce::dontSendNotification);
+        macroTitle.setTooltip ("MACROS - stage 6 (placeholder)");
+        macroTitle.setJustificationType (juce::Justification::centredLeft);
+        macroTitle.setColour (juce::Label::ColourIds::textColourId, Theme::amber);
+        macroColumn.addAndMakeVisible (macroTitle);
+
+        for (int i = 0; i < 8; ++i)
+        {
+            auto& k = macroKnobs[(size_t) i];
+            k.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
+            k.setTextBoxStyle (juce::Slider::NoTextBox, false, 0, 0);
+            k.setLookAndFeel (&macroKnobLookAndFeel);
+            k.setColour (juce::Slider::ColourIds::rotarySliderFillColourId, Theme::amber);
+            k.setRange (0.0, 127.0, 1.0);
+            k.setEnabled (false);   // до Этапа 6 — только визуальные леса
+            macroColumn.addAndMakeVisible (k);
+
+            auto& lab = macroLabels[(size_t) i];
+            lab.setText ("M" + juce::String (i + 1), juce::dontSendNotification);
+            lab.setJustificationType (juce::Justification::centred);
+            lab.setColour (juce::Label::ColourIds::textColourId, Theme::dim);
+            macroColumn.addAndMakeVisible (lab);
+        }
+    }
+
+    // Этап 1: раскладка содержимого левой колонки макросов (координаты локальны macroColumn).
+    void layoutMacroColumn()
+    {
+        auto area = macroColumn.getLocalBounds();
+        macroTitle.setBounds (area.removeFromTop (22));
+        area.removeFromTop (4);
+
+        const int cols = 2, rows = 4;
+        const int cellW = area.getWidth()  / cols;
+        const int cellH = area.getHeight() / rows;
+        const int knobSize = juce::jmin (cellW - 8, cellH - 20);
+
+        for (int i = 0; i < 8; ++i)
+        {
+            const int r  = i / cols;
+            const int c  = i % cols;
+            const int cx = area.getX() + c * cellW;
+            const int cy = area.getY() + r * cellH;
+            const int kx = cx + (cellW - knobSize) / 2;
+            macroKnobs [(size_t) i].setBounds (kx, cy + 2, knobSize, knobSize);
+            macroLabels[(size_t) i].setBounds (cx, cy + 2 + knobSize, cellW, 14);
+        }
+    }
+
         virtual void broughtToFront() override
     {
     Logger::writeToLog("Voice: BroughtToFront");
@@ -1428,6 +1544,11 @@ struct VoicePage   : public Component, public Slider::Listener, public ComboBox:
 
     void buttonClicked (Button* button) override
     {
+        if (button == &elSwitch1) { setActiveElement (1); return; }
+        if (button == &elSwitch2) { setActiveElement (2); return; }
+        if (button == &elSwitch3) { setActiveElement (3); return; }
+        if (button == &elSwitch4) { setActiveElement (4); return; }
+
         if (button == &btVoicePrev)
         {
             stepLibraryVoiceSlot (-1);
@@ -1595,30 +1716,10 @@ void setNombreElements (int nombre)
         sendChangeMessage();
     }
 
-    void resized() override
+    // Топ-бар (op1..4, prev/name/next, read, comboMode, master + подписи).
+    // Общий для legacy и новой раскладки, чтобы не дублировать координаты.
+    void layoutTopBar()
     {
-       Logger::writeToLog("Voice: Resized");
-        auto boundsZone = getBounds();
-        boundsZone.setY(0);
-        //boundsZone.setHeight(getHeight()+20);
-        editWave1.setBounds(boundsZone);
-        editWave2.setBounds(boundsZone);
-        editWave3.setBounds(boundsZone);
-        editWave4.setBounds(boundsZone);
-       
-        editFilter1.setBounds(boundsZone);
-        editFilter2.setBounds(boundsZone);
-        editFilter3.setBounds(boundsZone);
-        editFilter4.setBounds(boundsZone);
-        editAfm1.setBounds(boundsZone);
-        editAfm2.setBounds(boundsZone);
-        editAfm3.setBounds(boundsZone);
-        editAfm4.setBounds(boundsZone);
-        
-        grid = getWidth()/10;
-        auto wGrid = (getWidth()-20) * 0.7;
-        auto hGrid = (getHeight() - 58)/nombreElements;
-
         const int topY = 4;
         const int topH = 24;
         const int labelY = topY + topH + 2;
@@ -1649,9 +1750,96 @@ void setNombreElements (int nombre)
         labelMode.setBounds (comboX, labelY, comboW, 16);
         labelOpOn.setBounds (10, labelY, 96, 16);
         labelMasterVolume.setBounds (masterX, labelY, masterW, 16);
-        
+    }
+
+    void resized() override
+    {
+        if (! useNewLayout) { resizedLegacy(); return; }
+
+        Logger::writeToLog ("Voice: Resized (new layout)");
+
+        layoutTopBar();
+
+        auto content = getLocalBounds().withTrimmedTop (52);
+
+        // Строка переключателя элементов El 1..4.
+        auto switchRow = content.removeFromTop (30).reduced (10, 2);
+        {
+            const int bw = 56, gap = 6;
+            int sx = switchRow.getX();
+            const int sy = switchRow.getY();
+            const int sh = switchRow.getHeight();
+            elSwitch1.setBounds (sx, sy, bw, sh); sx += bw + gap;
+            elSwitch2.setBounds (sx, sy, bw, sh); sx += bw + gap;
+            elSwitch3.setBounds (sx, sy, bw, sh); sx += bw + gap;
+            elSwitch4.setBounds (sx, sy, bw, sh);
+        }
+
+        content.removeFromTop (6);
+
+        auto body = content.reduced (10, 0);
+        body.removeFromBottom (6);
+
+        // 3 колонки: макросы | центр | микшер (common).
+        auto left  = body.removeFromLeft (160);   body.removeFromLeft (10);
+        auto right = body.removeFromRight (230);   body.removeFromRight (10);
+        auto centre = body;
+
+        // Левая колонка — плейсхолдер макросов.
+        macroColumn.setBounds (left);
+        layoutMacroColumn();
+
+        // Центр — strip активного элемента сверху, активный редактор ниже.
+        const int stripH = 44;
+        auto stripArea  = centre.withHeight (stripH);
+        auto editorArea = centre.withTrimmedTop (stripH);
+
+        element1.setBounds (stripArea);
+        element2.setBounds (stripArea);
+        element3.setBounds (stripArea);
+        element4.setBounds (stripArea);
+
+        // Все оверлеи в область редактора; видимый один управляется setVisible.
+        editWave1.setBounds (editorArea);   editWave2.setBounds (editorArea);
+        editWave3.setBounds (editorArea);   editWave4.setBounds (editorArea);
+        editFilter1.setBounds (editorArea); editFilter2.setBounds (editorArea);
+        editFilter3.setBounds (editorArea); editFilter4.setBounds (editorArea);
+        editAfm1.setBounds (editorArea);    editAfm2.setBounds (editorArea);
+        editAfm3.setBounds (editorArea);    editAfm4.setBounds (editorArea);
+
+        // Правая колонка — Voice Common Params.
+        commonPanel.setBounds (right);
+        layoutCommonPanel();
+    }
+
+    void resizedLegacy()
+    {
+       Logger::writeToLog("Voice: Resized");
+        auto boundsZone = getBounds();
+        boundsZone.setY(0);
+        //boundsZone.setHeight(getHeight()+20);
+        editWave1.setBounds(boundsZone);
+        editWave2.setBounds(boundsZone);
+        editWave3.setBounds(boundsZone);
+        editWave4.setBounds(boundsZone);
+
+        editFilter1.setBounds(boundsZone);
+        editFilter2.setBounds(boundsZone);
+        editFilter3.setBounds(boundsZone);
+        editFilter4.setBounds(boundsZone);
+        editAfm1.setBounds(boundsZone);
+        editAfm2.setBounds(boundsZone);
+        editAfm3.setBounds(boundsZone);
+        editAfm4.setBounds(boundsZone);
+
+        grid = getWidth()/10;
+        auto wGrid = (getWidth()-20) * 0.7;
+        auto hGrid = (getHeight() - 58)/nombreElements;
+
+        layoutTopBar();
+
 // Redraw celon le nombre d'elements
-     
+
         element1.setBounds(10, 52, wGrid, hGrid);
         element2.setBounds(10, 52 + hGrid,wGrid, hGrid );
         element3.setBounds(10,  52 + (hGrid * 2),wGrid, hGrid);
@@ -1766,6 +1954,23 @@ void setNombreElements (int nombre)
     int nombreElements = 1;
     OSCSender sender;  // [2]
     CustomLookAndFeel myLookAndFeel;
+
+    // -------- Этап 1 редизайна: 3-колоночная раскладка --------
+    // Новая раскладка (макросы | центр | микшер). Старую держим за флагом.
+    bool useNewLayout  = true;
+    int  activeElement = 1;   // текущий элемент на экране (1..4)
+
+    // Строка переключателя элементов (radio-группа, один активен).
+    TextButton elSwitch1 { "EL 1" }, elSwitch2 { "EL 2" },
+               elSwitch3 { "EL 3" }, elSwitch4 { "EL 4" };
+
+    // Левая колонка-плейсхолдер макросов (строительные леса до Этапа 6):
+    // заголовок + 8 неактивных крутилок с подписями M1..M8.
+    Component macroColumn;
+    Label     macroTitle;
+    std::array<juce::Slider, 8> macroKnobs;
+    std::array<juce::Label,  8> macroLabels;
+    FiltreControlLookAndFeel    macroKnobLookAndFeel;
 
     // VNAM receive: 10-char buffer fed by incoming SysEx 02 00 00 01..0A.
     // Initialised to spaces so any partial update still renders cleanly.
@@ -2718,7 +2923,7 @@ struct VoiceCommonPage : public Component,
             auto box = mixerGroup.getLocalBounds().reduced (groupInsetX, groupInsetY);
             const int mixerInnerW = MixerSection::preferredContentWidth (mixerSection.getActiveStripCount(),
                                                                          box.getWidth());
-            const int mixerInnerH = MixerSection::preferredHeight();
+            // mixerInnerH уже объявлен выше в этой функции (фикс C4456)
             mixerSection.setBounds (box.getX(), box.getY(),
                                     jmin (mixerInnerW, box.getWidth()),
                                     jmin (box.getHeight(), mixerInnerH));
