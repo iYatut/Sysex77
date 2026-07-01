@@ -838,7 +838,6 @@ inline void processInboundLibraryProgramChangeOnMidiThread (int pc, int midiChan
     if (midiChannel != 1 || pc < 0)
         return;
 
-    const juce::uint32 nowMs = juce::Time::getMillisecondCounter();
     auto& batch = libraryInboundNavCcBatch();
     auto& committed = libraryInboundCommittedState();
 

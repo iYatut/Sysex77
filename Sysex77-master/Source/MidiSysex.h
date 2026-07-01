@@ -209,8 +209,8 @@ void oscMessageReceived (const OSCMessage& message) override
         MemoryBlock mb;
         if(file.loadFileAsData(mb))
         {
-            const uint8* const data = (const uint8*) mb.getData();
-            sendRaw(data, mb.getSize());
+            const uint8* const bankData = (const uint8*) mb.getData();  // renamed: shadowed MidiDemo::data (C4458)
+            sendRaw(bankData, mb.getSize());
         }
     }
     if (address.matches (adresseOscSendVoice))

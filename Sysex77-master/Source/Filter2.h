@@ -446,6 +446,6 @@ private:
     MidiSlider  sliderRR1;
     MidiSlider  sliderRR2;
     
-    UndoManager um;
+    UndoManager localUndoManager;  // переименован из "um": затенял параметр setElementNumber(..., UndoManager& um) (C4458); нигде не используется
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (Filter2)
 };

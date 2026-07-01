@@ -47,6 +47,7 @@
  
  *******************************************************************************/
 #include "Values.h"
+#include "EgPlayhead.h"
 #include "LiveSynthState.h"
 #include "EditorPatchDirtyGate.h"
 #include "Sy99HardwareMappingRuntime.h"
@@ -579,6 +580,12 @@ public:
             {
                 voicePage->refreshEnumCombosFromMetaRegistry();
             };
+
+            editorFollowElementVolumeEgCallback() = [voicePage] (int element)
+            {
+                if (voicePage != nullptr)
+                    voicePage->followSynthElementVolumeEg (element);
+            };
         }
 
         Sy99HardwareMappingRuntime::setHandlers (
@@ -685,13 +692,23 @@ public:
     
     void handleNoteOn (MidiKeyboardState*, int midiChannel, int midiNoteNumber, float velocity) override
     {
+        // Эхо-guard: когда подсветка инициирована ВХОДЯЩЕЙ нотой синта (см.
+        // handleAsyncUpdate), только подсвечиваем клавишу, не шлём ноту обратно.
+        if (suppressKeyboardEcho)
+            return;
+        // Клик мышью по клавиатуре — тоже триггерит шарик (входящие синта уже засечены
+        // в handleIncomingMidiMessage; здесь только пользовательские клики, без дубля).
+        egph::noteOn (midiNoteNumber, (int)(velocity * 127.0f), Time::getMillisecondCounterHiRes());
         MidiMessage m (MidiMessage::noteOn (midiChannel, midiNoteNumber, velocity));
         m.setTimeStamp (Time::getMillisecondCounterHiRes() * 0.001);
         sendToOutputs (m);
     }
-    
+
     void handleNoteOff (MidiKeyboardState*, int midiChannel, int midiNoteNumber, float velocity) override
     {
+        if (suppressKeyboardEcho)
+            return;
+        egph::noteOff (Time::getMillisecondCounterHiRes());
         MidiMessage m (MidiMessage::noteOff (midiChannel, midiNoteNumber, velocity));
         m.setTimeStamp (Time::getMillisecondCounterHiRes() * 0.001);
         sendToOutputs (m);
@@ -951,6 +968,15 @@ private:
     void handleIncomingMidiMessage (MidiInput* source, const MidiMessage& message) override
     {
         // This is called on the MIDI thread
+
+        // Шарик EG: засекаем ноту прямо здесь — метка времени точная (без джиттера
+        // планировщика сообщений). Только атомарные записи (egph), это безопасно.
+        if (message.isNoteOn())
+            egph::noteOn (message.getNoteNumber(), (int) message.getVelocity(),
+                          Time::getMillisecondCounterHiRes());
+        else if (message.isNoteOff())
+            egph::noteOff (Time::getMillisecondCounterHiRes());
+
         const ScopedLock sl (midiMonitorLock);
 
         // Library sync: dedicated RX transport (worker thread). Bulk capture: legacy buffer.
@@ -1125,6 +1151,25 @@ private:
             messageText << "[LiveRead] monitor cleared — waiting for single-voice dump (07:1 Voice)\n";
         }
 
+        // Подсветка экранной клавиатуры от ВХОДЯЩИХ нот синта.
+        // keyboardState.noteOn/off дёргает слушатели handleNoteOn/Off на этом же
+        // (message) потоке → suppressKeyboardEcho не даёт ноте уйти обратно в синт.
+        for (const auto& message : batch)
+        {
+            if (message.isNoteOn())
+            {
+                const ScopedValueSetter<bool> guard (suppressKeyboardEcho, true);
+                keyboardState.noteOn (message.getChannel(), message.getNoteNumber(),
+                                      message.getFloatVelocity());
+            }
+            else if (message.isNoteOff())
+            {
+                const ScopedValueSetter<bool> guard (suppressKeyboardEcho, true);
+                keyboardState.noteOff (message.getChannel(), message.getNoteNumber(),
+                                       message.getFloatVelocity());
+            }
+        }
+
         for (auto& message : batch)
         {
             // SysEx parameter extraction — always, independent of display filters
@@ -1137,6 +1182,11 @@ private:
                     const uint8 incomingAddr[4] = { data[3], data[4], data[5], data[6] };
                     if (! isRecentEcho (incomingAddr))
                     {
+                        // TX ECHO GUARD: remember this synth-originated frame so UI
+                        // reactions (table selectRow, ValueTree refresh, …) cannot
+                        // bounce the identical frame back to the SY99 ([TX]x2 loop).
+                        recordIncomingParamFrame (data);
+
                         const bool ingestedLive = gLiveSynthState.ingestParameterFrame (data[3], data[4], data[5],
                                                                                         data[6], data[7], data[8]);
                         valueSysexIn = make_var_array(data[3], data[4], data[5],
@@ -1148,6 +1198,23 @@ private:
                         {
                             if (auto& refresh = editorRefreshFromLiveSynthCallback(); refresh != nullptr)
                                 refresh();
+                        }
+
+                        // СЛЕДОВАНИЕ ЗА ЭЛЕМЕНТОМ: правят AWM Amp EG (block 0x07, NN 0x4F..0x57) —
+                        // переключаем видимый Volume EG на этот элемент (b4: 00/20/40/60 → E1..E4).
+                        // (Чистое переключение страницы на синте кадров не шлёт — следуем по правке.)
+                        if (data[3] == 0x07 && data[6] >= 0x4F && data[6] <= 0x57)
+                        {
+                            const int el = (data[4] == 0x20) ? 2
+                                         : (data[4] == 0x40) ? 3
+                                         : (data[4] == 0x60) ? 4 : 1;
+                            static int lastFollowedElement = -1;
+                            if (el != lastFollowedElement)
+                            {
+                                lastFollowedElement = el;
+                                if (auto& follow = editorFollowElementVolumeEgCallback(); follow != nullptr)
+                                    follow (el);
+                            }
                         }
                     }
                 }
@@ -1442,11 +1509,58 @@ public:
         midiMonitor.moveCaretToEnd();
     }
 
+    // TX ECHO GUARD ------------------------------------------------------------
+    /** Remember a parameter frame that arrived FROM the SY99 (knob turned on the
+        synth). Any attempt to send the identical frame back within 500ms is a UI
+        echo and is dropped in sendSysexHardware(). */
+    void recordIncomingParamFrame (const uint8* d)
+    {
+        rxGuard[rxGuardIndex].addr[0] = d[3];
+        rxGuard[rxGuardIndex].addr[1] = d[4];
+        rxGuard[rxGuardIndex].addr[2] = d[5];
+        rxGuard[rxGuardIndex].addr[3] = d[6];
+        rxGuard[rxGuardIndex].value   = d[8];
+        rxGuard[rxGuardIndex].at      = juce::Time::getMillisecondCounter();
+        rxGuardIndex = (rxGuardIndex + 1) % kRxGuardSize;
+    }
+
+    /** True when the 9-byte frame equals (addr+value) a frame received from the
+        SY99 within the last 500ms — i.e. re-sending it would be a pure echo. */
+    bool isEchoOfIncoming (const uint8* d) const
+    {
+        const juce::uint32 now = juce::Time::getMillisecondCounter();
+
+        for (int i = 0; i < kRxGuardSize; ++i)
+        {
+            if (now - rxGuard[i].at > 500)
+                continue;
+
+            if (rxGuard[i].addr[0] == d[3] && rxGuard[i].addr[1] == d[4]
+                && rxGuard[i].addr[2] == d[5] && rxGuard[i].addr[3] == d[6]
+                && rxGuard[i].value == d[8])
+                return true;
+        }
+
+        return false;
+    }
+
     /** Thread-safe SysEx out: hardware + file log; monitor update always on UI thread. */
     void sendSysexHardware (const MidiMessage& msg)
     {
         if (! msg.isSysEx())
             return;
+
+        // TX ECHO GUARD: never send back a frame we just received from the synth.
+        if (msg.getSysExDataSize() == 9)
+        {
+            const uint8* d = msg.getSysExData();
+
+            if (d[0] == 0x43 && d[2] == 0x34 && isEchoOfIncoming (d))
+            {
+                Logger::writeToLog ("[MIDI] TX suppressed — echo of incoming frame");
+                return;
+            }
+        }
 
         boolStopReceive = true;
 
@@ -1887,6 +2001,8 @@ public:
     
     MidiKeyboardState keyboardState;
     MidiKeyboardComponent midiKeyboard;
+    // true только на время forwarding входящих нот в keyboardState — гасит эхо в синт.
+    bool suppressKeyboardEcho = false;
     TextEditor midiMonitor  { TRANS("MIDI Monitor" )};
     TextButton pairButton   { TRANS("MIDI Bluetooth devices...") };
     
@@ -1949,6 +2065,12 @@ public:
     static constexpr int kEchoGuardSize = 16;
     EchoEntry echoGuard[kEchoGuardSize] {};
     int echoGuardIndex = 0;
+
+    // TX ECHO GUARD: ring buffer of recently RECEIVED parameter frames (addr+value).
+    struct RxEntry { uint8 addr[4]; uint8 value; juce::uint32 at; };
+    static constexpr int kRxGuardSize = 16;
+    RxEntry rxGuard[kRxGuardSize] {};
+    int rxGuardIndex = 0;
 
     bool midiDevicesRestoredOnce = false;
     bool pendingLibraryRecallValid = false;

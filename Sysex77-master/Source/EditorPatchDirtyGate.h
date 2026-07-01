@@ -22,6 +22,14 @@ inline std::function<void()>& editorRefreshFromLiveSynthCallback() noexcept
     return cb;
 }
 
+/** Редактор следует за синтом: переключить видимый Volume EG на элемент 1..4,
+    параметры которого сейчас правят на железе (определяется по b4 входящего кадра). */
+inline std::function<void(int)>& editorFollowElementVolumeEgCallback() noexcept
+{
+    static std::function<void(int)> cb;
+    return cb;
+}
+
 inline void editorPatchDirtyMaybeMarkFromLiveIngest (int baselineRaw, int liveRaw) noexcept
 {
     if (editorPatchDirtySuppressCallback() && editorPatchDirtySuppressCallback())

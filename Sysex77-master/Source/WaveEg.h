@@ -16,18 +16,21 @@ class WaveEg    : public ElementComponent, public TextButton::Listener, Slider::
 public:
     WaveEg()
     {
-        addAndMakeVisible(keyDraw);
-        addAndMakeVisible(samplePathLeft);
-        addAndMakeVisible(samplePathRight);
         addAndMakeVisible(labelSlope);
         labelSlope.setJustificationType(Justification::centred);
-        labelSlope.attachToComponent(&sliderSlope, true);
+        labelSlope.attachToComponent(&sliderSlope, false);
 
         sliderSlope.setRangeAndRound(-7, 7, 0);
         sliderSlope.setPopupDisplayEnabled(true, true, this);
         addAndMakeVisible(sliderSlope);
-        sliderSlope.setSliderStyle(Slider::SliderStyle::LinearHorizontal);
         sliderSlope.addListener(this);
+
+        // Кнопка Hold: переключает первый сегмент AWM Amp EG R1 ↔ HT (PAEGMD, b6=0x4F).
+        addAndMakeVisible(holdButton);
+        holdButton.setClickingTogglesState(true);
+        holdButton.addListener(this);
+        if (! oscSender.connect("127.0.0.1", 9001))
+            Logger::writeToLog("WaveEg: OSC connect 9001 failed");
 
         addAndMakeVisible(sliderL0);
         addAndMakeVisible(sliderL1);
@@ -70,9 +73,19 @@ public:
         labelRR1.attachToComponent(&sliderRR1, false);
         labelRR2.attachToComponent(&sliderRR2, false);
 
+        // У AWM Amplitude EG (SY99) НЕТ параметров L0/L1/L4/RL1/RL2/RR2 —
+        // эти слайдеры слали кадры в несуществующие адреса (b3=0x00). Скрываем.
+        sliderL0.setVisible(false);   labelL0.setVisible(false);
+        sliderL1.setVisible(false);   labelL1.setVisible(false);
+        sliderL4.setVisible(false);   labelL4.setVisible(false);
+        sliderRL1.setVisible(false);  labelRL1.setVisible(false);
+        sliderRL2.setVisible(false);  labelRL2.setVisible(false);
+        sliderRR2.setVisible(false);  labelRR2.setVisible(false);
+
         addAndMakeVisible(egWave);
         egWave.addChangeListener(this);
-        egWave.setModeHold(true);
+        egWave.setModeHold(false);
+        egWave.setRampMode(true);     // правильная семантика: 0 → R1 → max → R2 → L2 → R3 → L3 → R4 → 0; RR1 = релиз
         egWave.setKeyOffSegment(4);
         egWave.setName("EG AWM Vol");
 
@@ -87,6 +100,22 @@ public:
         labelAwmR2E3.attachToComponent(&sliderAwmR2E3, false);
         sliderAwmR2E3.setRangeAndRound(0, 63, 0);   // E3: direct encoding
         sliderAwmR2E3.setPopupDisplayEnabled(true, true, this);
+
+        // AwmR2 E1/E3 — служебные дубли адреса R2 для элементов E1/E3 (адрес на железе
+        // не выводится из формулы смещения). Путали в UI как «осиротевшие» крутилки —
+        // скрываем. Логика/адреса сохранены, можно вернуть setVisible(true) при отладке.
+        sliderAwmR2E1.setVisible(false);  labelAwmR2E1.setVisible(false);
+        sliderAwmR2E3.setVisible(false);  labelAwmR2E3.setVisible(false);
+
+        // Видимые параметры EG — единый стиль «крутилка» с подписью значения под ней.
+        for (MidiSlider* s : { &sliderR1, &sliderR2, &sliderR3, &sliderR4, &sliderRR1,
+                               &sliderL2, &sliderL3, &sliderSlope })
+        {
+            s->setSliderStyle(Slider::SliderStyle::RotaryHorizontalVerticalDrag);
+            s->setTextBoxStyle(Slider::TextBoxBelow, false, 48, 16);
+            s->setColour(Slider::textBoxOutlineColourId, Colours::transparentBlack);
+            s->setColour(Slider::rotarySliderFillColourId, Colours::darkorange);
+        }
     }
 
     ~WaveEg()
@@ -109,29 +138,9 @@ public:
 
     void changeListenerCallback(ChangeBroadcaster* source) override
     {
-        if (isUpdating) return;
-        if (source == &egWave && egWave.getSegmentCount() >= 6)
-        {
-            isUpdating = true;
-            // Inverse of toPctL: pct = val*100/63 → val = pct*63/100
-            auto fromPctL = [](int pct) { return (int)(pct * 63.0 / 100.0); };
-            // Inverse of toPctR: pct = (64-val)*100/64 → val = 64 - pct*64/100
-            auto fromPctR = [](int pct) { return (int)(64.0 - pct * 64.0 / 100.0); };
-            sliderL0.setValue (fromPctL(egWave.getSegmentLevel(0)), dontSendNotification);
-            sliderR1.setValue (fromPctR(egWave.getSegmentRate(0)),  dontSendNotification);
-            sliderL1.setValue (fromPctL(egWave.getSegmentLevel(1)), dontSendNotification);
-            sliderR2.setValue (fromPctR(egWave.getSegmentRate(1)),  dontSendNotification);
-            sliderL2.setValue (fromPctL(egWave.getSegmentLevel(2)), dontSendNotification);
-            sliderR3.setValue (fromPctR(egWave.getSegmentRate(2)),  dontSendNotification);
-            sliderL3.setValue (fromPctL(egWave.getSegmentLevel(3)), dontSendNotification);
-            sliderR4.setValue (fromPctR(egWave.getSegmentRate(3)),  dontSendNotification);
-            sliderL4.setValue (fromPctL(egWave.getSegmentLevel(4)), dontSendNotification);
-            sliderRR1.setValue(fromPctR(egWave.getSegmentRate(4)),  dontSendNotification);
-            sliderRL1.setValue(fromPctL(egWave.getSegmentLevel(5)), dontSendNotification);
-            sliderRR2.setValue(fromPctR(egWave.getSegmentRate(5)),  dontSendNotification);
-            sliderRL2.setValue(fromPctL(egWave.getReleaseLevel()),  dontSendNotification);
-            isUpdating = false;
-        }
+        // Ramp-режим: хуки на графике скрыты, редактирование только слайдерами,
+        // поэтому обратная синхронизация график→слайдеры не нужна.
+        ignoreUnused(source);
     }
 
     void sliderValueChanged(Slider* slider) override
@@ -141,55 +150,41 @@ public:
         if (slider == &sliderSlope)
             resized();
 
-        if (egWave.getSegmentCount() >= 6)
+        if (egWave.getSegmentCount() >= 5)
         {
             isUpdating = true;
-            // Levels: AWM unsigned 0..63 → 0-100% display
-            auto toPctL = [](double val) { return (int)(val * 100.0 / 63.0); };
-            // Rates: AWM unsigned 0..63 → inverted 0-100%
-            auto toPctR = [](double val) { return (int)((64.0 - val) * 100.0 / 64.0); };
-            if      (slider == &sliderL0)  egWave.setSegmentLevel(0, toPctL(sliderL0.getValue()));
-            else if (slider == &sliderR1)  egWave.setSegmentRate (0, toPctR(sliderR1.getValue()));
-            else if (slider == &sliderL1)  egWave.setSegmentLevel(1, toPctL(sliderL1.getValue()));
-            else if (slider == &sliderR2)  egWave.setSegmentRate (1, toPctR(sliderR2.getValue()));
-            else if (slider == &sliderL2)  egWave.setSegmentLevel(2, toPctL(sliderL2.getValue()));
-            else if (slider == &sliderR3)  egWave.setSegmentRate (2, toPctR(sliderR3.getValue()));
-            else if (slider == &sliderL3)  egWave.setSegmentLevel(3, toPctL(sliderL3.getValue()));
-            else if (slider == &sliderR4)  egWave.setSegmentRate (3, toPctR(sliderR4.getValue()));
-            else if (slider == &sliderL4)  egWave.setSegmentLevel(4, toPctL(sliderL4.getValue()));
-            else if (slider == &sliderRR1) egWave.setSegmentRate (4, toPctR(sliderRR1.getValue()));
-            else if (slider == &sliderRL1) egWave.setSegmentLevel(5, toPctL(sliderRL1.getValue()));
-            else if (slider == &sliderRL2) egWave.setReleaseLevel(toPctL(sliderRL2.getValue()));
-            else if (slider == &sliderRR2)
-            {
-                egWave.setSegmentRate(5, toPctR(sliderRR2.getValue()));
-                egWave.setRelease(toPctR(sliderRR2.getValue()));
-            }
+            syncRampSegments();
             egWave.repaint();
             isUpdating = false;
         }
     }
 
+    // Реальная огибающая AWM Amplitude EG:
+    //   точка старта 0 (якорь) → R1 → max → R2 → L2 → R3 → L3 → R4 → 0 | keyoff | RR1 → 0
+    void syncRampSegments()
+    {
+        auto toPctL = [](double v) { return (int)(v * 100.0 / 63.0); };
+        // SY99 rate: БОЛЬШЕ значение = БЫСТРЕЕ (рампа короче). ratePct = скорость 0..100 (прямое отображение).
+        auto rateSpeed = [](double v) { return (int)(v * 100.0 / 63.0); };
+        // Старт огибающей ≈ -55 дБ (измерено на железе: при R1=0 уровень стоит на -55,
+        // т.е. атака начинается с -55, а не с тишины -94). pct=42 → -94.5*(1-0.42) ≈ -54.8 дБ.
+        // Гипотеза по одному замеру (R1=0); если тест докажет «потолок», вернуть 0.
+        egWave.setStartLevelPct(42);
+        egWave.setRateScaling((int) sliderSlope.getValue());   // PARS → скорость шарика по ноте
+        egWave.setSegmentRate (0, rateSpeed(sliderR1.getValue()));  egWave.setSegmentLevel(0, 100);                              // атака до максимума
+        egWave.setSegmentRate (1, rateSpeed(sliderR2.getValue()));  egWave.setSegmentLevel(1, toPctL(sliderL2.getValue()));      // спад до L2
+        egWave.setSegmentRate (2, rateSpeed(sliderR3.getValue()));  egWave.setSegmentLevel(2, toPctL(sliderL3.getValue()));      // до L3
+        const bool sustainAtL3 = (sliderR4.getValue() < 0.5);      // R4=0: затухания нет, сустейн на L3
+        egWave.setSegmentRate (3, rateSpeed(sliderR4.getValue()));
+        egWave.setSegmentLevel(3, sustainAtL3 ? toPctL(sliderL3.getValue()) : 0);                                               // затухание (key on)
+        egWave.setSegmentRate (4, rateSpeed(sliderRR1.getValue())); egWave.setSegmentLevel(4, 0);                                // релиз после key off
+    }
+
     void syncSegmentsFromSliders()
     {
-        if (egWave.getSegmentCount() < 6) return;
+        if (egWave.getSegmentCount() < 5) return;
         isUpdating = true;
-        auto toPctL = [](double v) { return (int)(v * 100.0 / 63.0); };
-        auto toPctR = [](double v) { return (int)((64.0 - v) * 100.0 / 64.0); };
-        egWave.setSegmentLevel(0, toPctL(sliderL0.getValue()));
-        egWave.setSegmentRate (0, toPctR(sliderR1.getValue()));
-        egWave.setSegmentLevel(1, toPctL(sliderL1.getValue()));
-        egWave.setSegmentRate (1, toPctR(sliderR2.getValue()));
-        egWave.setSegmentLevel(2, toPctL(sliderL2.getValue()));
-        egWave.setSegmentRate (2, toPctR(sliderR3.getValue()));
-        egWave.setSegmentLevel(3, toPctL(sliderL3.getValue()));
-        egWave.setSegmentRate (3, toPctR(sliderR4.getValue()));
-        egWave.setSegmentLevel(4, toPctL(sliderL4.getValue()));
-        egWave.setSegmentRate (4, toPctR(sliderRR1.getValue()));
-        egWave.setSegmentLevel(5, toPctL(sliderRL1.getValue()));
-        egWave.setSegmentRate (5, toPctR(sliderRR2.getValue()));
-        egWave.setRelease(toPctR(sliderRR2.getValue()));
-        egWave.setReleaseLevel(toPctL(sliderRL2.getValue()));
+        syncRampSegments();
         isUpdating = false;
     }
 
@@ -232,6 +227,7 @@ public:
         else if (element == 4) elemOffset = 0x60;
         sysexdata[4]  = elemOffset;
         sysexdata2[4] = elemOffset;
+        currentElemOffset = elemOffset;   // для кнопки Hold (PAEGMD)
 
         String e = String(element);
         sliderSlope.getValueObject().referTo(valueTreeVoice.getPropertyAsValue("EGAWMVOL_SLOPE_E" + e, &um));
@@ -255,58 +251,44 @@ public:
         sliderSlope.setMidiSysex(sysexSlope);
 
         auto toPctL = [](double val) { return (int)(val * 100.0 / 63.0); };
-        auto toPctR = [](double val) { return (int)((64.0 - val) * 100.0 / 64.0); };
+        // rate как скорость: больше значение = быстрее (рампа короче) — прямое отображение
+        auto toPctR = [](double val) { return (int)(val * 100.0 / 63.0); };
+        ignoreUnused(sysexdata, sysexdata2);
 
-        // Segment 0: L0 → R1 → L1
-        // sliderR1 → AWM PARI / Amp EG Attack Rate (0x07, NN=0x50). E1: display=raw-1 (0..62).
-        sysexdata[6] = 0x00; sysexdata2[6] = 0x01;
-        egWave.addSegment(toPctL(sliderL0.getValue()), toPctR(sliderR1.getValue()), "L0\xe2\x86\x92L1", 63, sysexdata, 63, sysexdata2);
-        sliderL0.setMidiSysex(sysexdata);  sliderL0.setRangeAndRound(0, 63, 0);
+        // RAMP-сегменты (реальные параметры AWM Amp EG, b3=0x07):
+        // старт 0 → R1(0x50) → max → R2(0x51) → L2(0x55) → R3(0x52) → L3(0x56) → R4(0x53) → 0 | RR1(0x54) релиз.
+        // Хуки скрыты, dummy-адрес уровней никогда не отправляется.
+        int sysexDummy[9] = { 0x43, 0x10, 0x34, 0x7F, 0x00, 0x00, 0x7F, 0x00, 0 };
+
         int sysexR1[9] = { 0x43, 0x10, 0x34, 0x07, elemOffset, 0x00, 0x50, 0x00, 0 };
         sliderR1.setMidiSysex(sysexR1);
-        sliderR1.setRangeAndRound(0, (element == 1 ? 62 : 63), 0);
+        // PAR1 (0x50) = 0..63 для всех элементов (карта параметров, confidence=hw).
+        // Прежний костыль (element==1 ? 62) — ошибочно скопирован от R2 E1 (там display=raw-1),
+        // к R1 не относится. Проверить на железе, что R1=63 на E1 шлётся корректно.
+        sliderR1.setRangeAndRound(0, 63, 0);
+        egWave.addSegment(100, toPctR(sliderR1.getValue()), "R1\xe2\x86\x92max", 63, sysexR1, 63, sysexDummy);
 
-        // Segment 1: L1 → R2 → L2 — sliderR2 = PAR2 / Decay Rate (0x07, NN=0x51).
-        sysexdata[6] = 0x02; sysexdata2[6] = 0x03;
-        egWave.addSegment(toPctL(sliderL1.getValue()), toPctR(sliderR2.getValue()), "L1\xe2\x86\x92L2", 63, sysexdata, 63, sysexdata2);
-        sliderL1.setMidiSysex(sysexdata);  sliderL1.setRangeAndRound(0, 63, 0);
         int sysexR2[9] = { 0x43, 0x10, 0x34, 0x07, elemOffset, 0x00, 0x51, 0x00, 0 };
         sliderR2.setMidiSysex(sysexR2);    sliderR2.setRangeAndRound(0, 63, 0);
-
-        // Segment 2: L2 → R3 → L3 — sliderR3=PAR3 (0x52), sliderL2=PAL2 (0x55).
-        sysexdata[6] = 0x04; sysexdata2[6] = 0x05;
-        egWave.addSegment(toPctL(sliderL2.getValue()), toPctR(sliderR3.getValue()), "L2\xe2\x86\x92L3", 63, sysexdata, 63, sysexdata2);
         int sysexL2[9] = { 0x43, 0x10, 0x34, 0x07, elemOffset, 0x00, 0x55, 0x00, 0 };
         sliderL2.setMidiSysex(sysexL2);    sliderL2.setRangeAndRound(0, 63, 0);
+        egWave.addSegment(toPctL(sliderL2.getValue()), toPctR(sliderR2.getValue()), "R2\xe2\x86\x92L2", 63, sysexR2, 63, sysexL2);
+
         int sysexR3[9] = { 0x43, 0x10, 0x34, 0x07, elemOffset, 0x00, 0x52, 0x00, 0 };
         sliderR3.setMidiSysex(sysexR3);    sliderR3.setRangeAndRound(0, 63, 0);
-
-        // Segment 3: L3 → R4 → L4 — sliderR4=PAR4 (0x53), sliderL3=PAL3 (0x56).
-        sysexdata[6] = 0x06; sysexdata2[6] = 0x07;
-        egWave.addSegment(toPctL(sliderL3.getValue()), toPctR(sliderR4.getValue()), "L3\xe2\x86\x92L4", 63, sysexdata, 63, sysexdata2);
         int sysexL3[9] = { 0x43, 0x10, 0x34, 0x07, elemOffset, 0x00, 0x56, 0x00, 0 };
         sliderL3.setMidiSysex(sysexL3);    sliderL3.setRangeAndRound(0, 63, 0);
+        egWave.addSegment(toPctL(sliderL3.getValue()), toPctR(sliderR3.getValue()), "R3\xe2\x86\x92L3", 63, sysexR3, 63, sysexL3);
+
         int sysexR4[9] = { 0x43, 0x10, 0x34, 0x07, elemOffset, 0x00, 0x53, 0x00, 0 };
         sliderR4.setMidiSysex(sysexR4);    sliderR4.setRangeAndRound(0, 63, 0);
+        egWave.addSegment(0, toPctR(sliderR4.getValue()), "R4\xe2\x86\x92""0", 63, sysexR4, 63, sysexDummy);
 
-        // Segment 4: L4 → RR1 → RL1 — sliderRR1=PARR1 (0x54); L4/RL1 stay legacy b3=0x00.
-        sysexdata[6] = 0x08; sysexdata2[6] = 0x09;
-        egWave.addSegment(toPctL(sliderL4.getValue()), toPctR(sliderRR1.getValue()), "L4\xe2\x86\x92RL1", 63, sysexdata, 63, sysexdata2);
-        sliderL4.setMidiSysex(sysexdata);  sliderL4.setRangeAndRound(0, 63, 0);
         int sysexRR1[9] = { 0x43, 0x10, 0x34, 0x07, elemOffset, 0x00, 0x54, 0x00, 0 };
         sliderRR1.setMidiSysex(sysexRR1);  sliderRR1.setRangeAndRound(0, 63, 0);
+        egWave.addSegment(0, toPctR(sliderRR1.getValue()), "RR1 release", 63, sysexRR1, 63, sysexDummy);
 
-        // Segment 5: RL1 → RR2 → RL2
-        sysexdata[6] = 0x0a; sysexdata2[6] = 0x0b;
-        egWave.addSegment(toPctL(sliderRL1.getValue()), toPctR(sliderRR2.getValue()), "RL1\xe2\x86\x92RL2", 63, sysexdata, 63, sysexdata2);
-        sliderRL1.setMidiSysex(sysexdata);  sliderRL1.setRangeAndRound(0, 63, 0);
-        sliderRR2.setMidiSysex(sysexdata2); sliderRR2.setRangeAndRound(0, 63, 0);
-
-        sysexdata[6] = 0x0c;
-        sliderRL2.setMidiSysex(sysexdata);
-        sliderRL2.setRangeAndRound(0, 63, 0);
-        egWave.setRelease(toPctR(sliderRR2.getValue()));
-        egWave.setReleaseLevel(toPctL(sliderRL2.getValue()));
+        egWave.setRampMode(true);   // повторно: addSegment должен скрыть новые хуки
         egWave.repaint();
 
         // AWM EG R2 E1 — confirmed: b3=0x07, b4=0x00, b6=0x50; range 0..62 (display=raw-1)
@@ -343,9 +325,33 @@ public:
             + "  egWave: " + egWave.getBounds().toString());
     }
 
-    void buttonClicked(Button* /*button*/) override
+    void buttonClicked(Button* button) override
     {
+        if (button == &holdButton)
+        {
+            holdActive = holdButton.getToggleState();
+            sendPaegmd(holdActive);             // PAEGMD 0/1 на железо (b6=0x4F)
+            egWave.setRampHold(holdActive);     // график: первый сегмент = полка HT
+            updateHoldLabels();
+            egWave.repaint();
+            return;
+        }
         setVisible(false);
+    }
+
+    // PAEGMD (Amp EG mode normal/hold) — b3=0x07, b4=elemOffset, b6=0x4F, val 0/1.
+    // Отправка тем же OSC→MIDI мостом, что и слайдеры ("/SYSEX" + 9 байт).
+    void sendPaegmd(bool holdOn)
+    {
+        const uint8 f[9] = { 0x43, 0x10, 0x34, 0x07, (uint8) currentElemOffset,
+                             0x00, 0x4F, 0x00, (uint8)(holdOn ? 1 : 0) };
+        oscSender.send("/SYSEX", (uint8) f[0], f[1], f[2], f[3], f[4], f[5], f[6], f[7], f[8]);
+    }
+
+    void updateHoldLabels()
+    {
+        labelR1.setText(holdActive ? "HT" : "R1", dontSendNotification);
+        holdButton.setButtonText(holdActive ? "Hold ON" : "Hold");
     }
 
     void resized() override
@@ -353,49 +359,52 @@ public:
         const int w = getWidth();
         const int h = getHeight();
 
-        egWave.setBounds(0, 0, (int)(w * 0.65f), (int)(h * 0.80f));
+        // График — на всю ширину сверху, занимает бОльшую часть высоты.
+        const int graphH = (int)(h * 0.82f);
+        egWave.setBounds(0, 0, w, graphH);
         egWave.resized();
         egWave.repaint();
 
-        keyDraw.setBoundsRelative(0.0f, 0.85f, 1.0f, 0.09f);
-        float sampleWidth = 0.2f + (float)(sliderSlope.getValue() / 100.0);
-        samplePathLeft.setBoundsRelative(0.0f, 0.93f, sampleWidth, 0.09f);
-        sampleWidth = 0.2f - (float)(sliderSlope.getValue() / 100.0);
-        samplePathRight.setBoundsRelative(1.0f - sampleWidth, 0.93f, sampleWidth, 0.09f);
+        // Компактный ряд крутилок внизу: 8 параметров + кнопка Hold = 9 ячеек.
+        // Крутилки заметно меньше ячейки и отцентрованы — график визуально доминирует.
+        const int rowY   = graphH + 12;             // место сверху под подписи
+        const int cells  = 9;
+        const int gap    = 6;
+        const int cellW  = (w - gap * (cells + 1)) / cells;
+        const int knobD  = jlimit(40, 64, cellW);   // диаметр крутилки (меньше ячейки)
+        const int knobH  = knobD + 16;              // + textbox со значением снизу
 
-        sliderSlope.setBoundsRelative(0.4f, 0.92f, 0.2f, 0.1f);
+        int x = gap;
+        auto place = [&](Component& c)
+        {
+            c.setBounds(x + (cellW - knobD) / 2, rowY, knobD, knobH);
+            x += cellW + gap;
+        };
+        // Порядок по ходу огибающей: рейт рядом с уровнем, к которому он ведёт.
+        // R1(атака→макс) | R2→L2 | R3→L3 | R4(→0) | RR1(релиз) | PARS(Slope)
+        place(sliderR1);
+        place(sliderR2); place(sliderL2);
+        place(sliderR3); place(sliderL3);
+        place(sliderR4);
+        place(sliderRR1);
+        place(sliderSlope);
 
-        // Levels (top row): L0, L1, L2, L3, L4 | RL1, RL2
-        sliderL0.setBoundsRelative (0.65f, 0.06f, 0.04f, 0.3f);
-        sliderL1.setBoundsRelative (0.70f, 0.06f, 0.04f, 0.3f);
-        sliderL2.setBoundsRelative (0.75f, 0.06f, 0.04f, 0.3f);
-        sliderL3.setBoundsRelative (0.80f, 0.06f, 0.04f, 0.3f);
-        sliderL4.setBoundsRelative (0.84f, 0.06f, 0.04f, 0.3f);
-        sliderRL1.setBoundsRelative(0.90f, 0.06f, 0.04f, 0.3f);
-        sliderRL2.setBoundsRelative(0.95f, 0.06f, 0.04f, 0.3f);
-
-        // Rates (bottom row): R1, R2, R3, R4 | RR1, RR2
-        sliderR1.setBoundsRelative (0.67f, 0.40f, 0.04f, 0.3f);
-        sliderR2.setBoundsRelative (0.72f, 0.40f, 0.04f, 0.3f);
-        sliderR3.setBoundsRelative (0.77f, 0.40f, 0.04f, 0.3f);
-        sliderR4.setBoundsRelative (0.82f, 0.40f, 0.04f, 0.3f);
-        sliderRR1.setBoundsRelative(0.87f, 0.40f, 0.04f, 0.3f);
-        sliderRR2.setBoundsRelative(0.92f, 0.40f, 0.04f, 0.3f);
-
-        // AWM EG R2 E1/E3 — bottom-right strip between rates and keyDraw
-        sliderAwmR2E1.setBoundsRelative(0.65f, 0.74f, 0.12f, 0.08f);
-        sliderAwmR2E3.setBoundsRelative(0.80f, 0.74f, 0.12f, 0.08f);
+        // Кнопка Hold — последняя ячейка, по центру по высоте крутилки.
+        holdButton.setBounds(x, rowY + (knobD - 26) / 2, cellW, 26);
     }
 
 private:
     bool isUpdating = false;
     SADSR egWave;
 
+    // Hold (PAEGMD): переключает первый сегмент R1 ↔ HT.
+    TextButton holdButton { "Hold" };
+    OSCSender  oscSender;
+    int  currentElemOffset = 0;
+    bool holdActive = false;
+
     Label      labelSlope {"test", "Slope"};
-    MidiKeyDraw keyDraw;
     MidiSlider  sliderSlope;
-    MidiPath    samplePathLeft;
-    MidiPath    samplePathRight;
 
     Label labelL0  {"", "L0"};
     Label labelL1  {"", "L1"};

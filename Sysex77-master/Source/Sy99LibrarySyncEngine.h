@@ -486,8 +486,7 @@ private:
 
         if (slotAccepted && ! s.phaseAccumulator.isEmpty())
         {
-            const auto& phase = sy99FullLibrarySyncPhaseAt (s.phaseIndex);
-
+            // phase уже объявлена выше в этой функции (фикс C4456)
             if (phase.updatesVoicePreview)
             {
                 sy99FillLibraryPageNamesFromMessages (
