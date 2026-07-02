@@ -16,6 +16,7 @@
 #include "Sy99ParamRegistry.h"
 #include "Sy99Lazy0040Fetch.h"
 #include "VoicesTableModel.h"
+#include "ModMatrixPanel.h"   // Ф5: оверлей drag-to-modulate
 //==============================================================================
 struct VoicePage   : public Component, public Slider::Listener, public ComboBox::Listener, public TextEditor::Listener, public TextButton::Listener,public ChangeListener, public ChangeBroadcaster, public Value::Listener, public ValueTree::Listener, public KeyListener , public Timer
 {
@@ -126,6 +127,16 @@ struct VoicePage   : public Component, public Slider::Listener, public ComboBox:
         addAndMakeVisible (commonPanel);
         buildCommonPanel();
         initMixerLevelControls();
+
+        // Ф5: мод-матрица как скрытый оверлей + кнопка-тумблер.
+        modMatrixPanel.configure (sysexEngine);
+        modMatrixPanel.onClose = [this] { showModMatrix (false); };
+        addChildComponent (modMatrixPanel);                 // скрыт до нажатия MOD
+        btModMatrix.setColour (TextButton::ColourIds::buttonColourId,     Theme::raised);
+        btModMatrix.setColour (TextButton::ColourIds::textColourOffId,    Theme::text);
+        btModMatrix.setTooltip ("Modulation matrix \xe2\x80\x94 drag a source onto a knob");
+        btModMatrix.addListener (this);
+        addChildComponent (btModMatrix);                    // виден только в новой раскладке
         
        
  
@@ -672,6 +683,18 @@ struct VoicePage   : public Component, public Slider::Listener, public ComboBox:
         else             followSynthElementVolumeEg (activeElement);   // возврат к макросам: граф Volume по умолч.
 
         resized();
+    }
+
+    // Ф5: показать/скрыть оверлей мод-матрицы. При показе — синхронизируем кольца
+    // с текущим состоянием (входящий SysEx уже мог выставить assign/range).
+    void showModMatrix (bool shouldShow)
+    {
+        if (shouldShow)
+            modMatrixPanel.refreshFromState();
+        modMatrixPanel.setVisible (shouldShow);
+        if (shouldShow)
+            modMatrixPanel.toFront (false);
+        btModMatrix.setToggleState (shouldShow, juce::dontSendNotification);
     }
 
     // Этап 4b: раскладка сетки EG-крутилок (координаты локальны контейнеру).
@@ -1927,6 +1950,9 @@ struct VoicePage   : public Component, public Slider::Listener, public ComboBox:
         if (button == &btExpandFiltEg) { leftColMode = LeftColMode::FilterEG; applyLeftColMode(); return; }
         if (button == &btBackToMacros) { leftColMode = LeftColMode::Macros;   applyLeftColMode(); return; }
 
+        // Ф5: тумблер оверлея мод-матрицы.
+        if (button == &btModMatrix) { showModMatrix (! modMatrixPanel.isVisible()); return; }
+
         if (button == &btVoicePrev)
         {
             stepLibraryVoiceSlot (-1);
@@ -2151,6 +2177,11 @@ void setNombreElements (int nombre)
             elSwitch2.setBounds (sx, sy, bw, sh); sx += bw + gap;
             elSwitch3.setBounds (sx, sy, bw, sh); sx += bw + gap;
             elSwitch4.setBounds (sx, sy, bw, sh);
+
+            // Ф5: кнопка мод-матрицы — у правого края строки переключателя.
+            const int mmW = 56;
+            btModMatrix.setVisible (true);
+            btModMatrix.setBounds (switchRow.getRight() - mmW, sy, mmW, sh);
         }
 
         content.removeFromTop (6);
@@ -2209,6 +2240,9 @@ void setNombreElements (int nombre)
         editFilter3.setBounds (editorArea); editFilter4.setBounds (editorArea);
         editAfm1.setBounds (editorArea);    editAfm2.setBounds (editorArea);
         editAfm3.setBounds (editorArea);    editAfm4.setBounds (editorArea);
+
+        // Ф5: оверлей мод-матрицы поверх центра (виден только по кнопке MOD).
+        modMatrixPanel.setBounds (centre);
 
         // Правая колонка — микшер активного элемента (Этап 3), только в режиме макросов.
         // commonPanel остаётся доступен через свою вкладку Common; в новой раскладке скрыт (не reparent).
@@ -2430,6 +2464,10 @@ void setNombreElements (int nombre)
     TextButton btExpandVolEg  { "\xe2\xa4\xa2 Vol EG" };
     TextButton btExpandFiltEg { "\xe2\xa4\xa2 Filt EG" };
     TextButton btBackToMacros { "\xe2\x86\xa9 \xd0\xbc\xd0\xb0\xd0\xba\xd1\x80\xd0\xbe\xd1\x81\xd1\x8b" };
+
+    // Ф5: тумблер оверлея мод-матрицы (drag-to-modulate) + сам оверлей.
+    TextButton     btModMatrix { "MOD" };
+    ModMatrixPanel modMatrixPanel;
 
     // VNAM receive: 10-char buffer fed by incoming SysEx 02 00 00 01..0A.
     // Initialised to spaces so any partial update still renders cleanly.
