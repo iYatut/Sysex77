@@ -18,7 +18,7 @@
 #include "VoicesTableModel.h"
 #include "ModMatrixPanel.h"   // Ф5: оверлей drag-to-modulate
 //==============================================================================
-struct VoicePage   : public Component, public Slider::Listener, public ComboBox::Listener, public TextEditor::Listener, public TextButton::Listener,public ChangeListener, public ChangeBroadcaster, public Value::Listener, public ValueTree::Listener, public KeyListener , public Timer
+struct VoicePage   : public Component, public Slider::Listener, public ComboBox::Listener, public TextEditor::Listener, public TextButton::Listener,public ChangeListener, public ChangeBroadcaster, public Value::Listener, public ValueTree::Listener, public KeyListener , public Timer, public DragAndDropContainer /* Ф6: драг чипов макросов на MidiSlider'ы */
 {
     VoicePage()
     {
@@ -203,12 +203,26 @@ struct VoicePage   : public Component, public Slider::Listener, public ComboBox:
         setupMixerColumn();              // Этап 3: правая колонка-микшер (bind к активному внутри)
         setupLeftColumns();              // Этап 4b: контекстная левая колонка (Volume/Filter EG)
         setActiveElement (1);
+
+        // Ф6: колбэки движка макросов (снимаются в деструкторе).
+        // CC → крутилка макроса (sendNotificationSync → sliderValueChanged → apply).
+        MacroEngine::get().onMacroValueFromCc = [this] (int i, int v)
+        {
+            macroKnobs[(size_t) i].setValue ((double) v, juce::sendNotificationSync);
+        };
+        MacroEngine::get().onStateChanged = [this] { refreshMacroChips(); };
     }
     ~VoicePage()
     {
         stopTimer();
+        // Ф6: движок статичен и переживёт страницу — колбэки на this снять обязательно.
+        MacroEngine::get().onMacroValueFromCc = nullptr;
+        MacroEngine::get().onStateChanged     = nullptr;
         for (auto& k : macroKnobs)
+        {
+            k.removeListener (this);
             k.setLookAndFeel (nullptr);
+        }
         // Этап 3: снять LookAndFeel и patch-dirty listener с крутилок микшер-колонки
         // ДО разрушения mixerColLookAndFeel (крутилки не входят в remove/ setupEditorPatchDirtyListeners).
         for (auto* s : { &mixerColLevel, &mixerColNoteShift, &mixerColNoteLimitLo, &mixerColNoteLimitHi,
@@ -307,10 +321,11 @@ struct VoicePage   : public Component, public Slider::Listener, public ComboBox:
 
         addAndMakeVisible (macroColumn);
 
-        // Заголовок колонки макросов. Крутилки ниже — неактивны до Этапа 6
-        // (это строительные леса, не мёртвые кнопки: колонка обозначает будущий блок).
+        // Ф6: колонка макросов — рабочая. Вращение крутилки раскидывает значение
+        // по целям (MacroEngine::apply); чип под крутилкой перетаскивается на любой
+        // MidiSlider для назначения цели, правый клик — меню CC/целей.
         macroTitle.setText ("MACROS", juce::dontSendNotification);
-        macroTitle.setTooltip ("MACROS - stage 6 (placeholder)");
+        macroTitle.setTooltip ("Drag M1..M8 chip onto any knob to assign; right-click chip for CC");
         macroTitle.setJustificationType (juce::Justification::centredLeft);
         macroTitle.setColour (juce::Label::ColourIds::textColourId, Theme::amber);
         macroColumn.addAndMakeVisible (macroTitle);
@@ -323,14 +338,68 @@ struct VoicePage   : public Component, public Slider::Listener, public ComboBox:
             k.setLookAndFeel (&macroKnobLookAndFeel);
             k.setColour (juce::Slider::ColourIds::rotarySliderFillColourId, Theme::amber);
             k.setRange (0.0, 127.0, 1.0);
-            k.setEnabled (false);   // до Этапа 6 — только визуальные леса
+            k.setDoubleClickReturnValue (true, 0.0);
+            k.addListener (this);                       // Ф6: → MacroEngine::apply
             macroColumn.addAndMakeVisible (k);
 
-            auto& lab = macroLabels[(size_t) i];
-            lab.setText ("M" + juce::String (i + 1), juce::dontSendNotification);
-            lab.setJustificationType (juce::Justification::centred);
-            lab.setColour (juce::Label::ColourIds::textColourId, Theme::dim);
-            macroColumn.addAndMakeVisible (lab);
+            auto& chip = macroChips[(size_t) i];
+            chip.macroIndex = i;
+            chip.onRightClick = [this] (int idx) { showMacroMenu (idx); };
+            chip.setJustificationType (juce::Justification::centred);
+            chip.setMouseCursor (juce::MouseCursor::DraggingHandCursor);
+            macroColumn.addAndMakeVisible (chip);
+        }
+        refreshMacroChips();
+    }
+
+    // Ф6: меню чипа макроса (ПКМ) — привязка CC и очистка целей.
+    void showMacroMenu (int i)
+    {
+        auto& eng = MacroEngine::get();
+        const auto bind = eng.getCcBinding (i);
+        const int  nTargets = eng.targetCount (i);
+
+        juce::PopupMenu m;
+        m.addItem (1, eng.isLearnArmed (i) ? "Learn CC: waiting\xe2\x80\xa6 (click to cancel)"
+                                           : "Learn CC (then move a controller)");
+        m.addItem (2, bind.cc >= 0 ? "Unbind CC #" + juce::String (bind.cc)
+                                       + " ch" + juce::String (bind.channel)
+                                   : "Unbind CC",
+                   bind.cc >= 0);
+        m.addItem (3, "Clear targets (" + juce::String (nTargets) + ")", nTargets > 0);
+
+        m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&macroChips[(size_t) i]),
+                         [i] (int r)
+                         {
+                             auto& e = MacroEngine::get();
+                             if      (r == 1) e.armLearn (e.isLearnArmed (i) ? -1 : i);
+                             else if (r == 2) e.unbindCc (i);
+                             else if (r == 3) e.clearTargets (i);
+                         });
+    }
+
+    // Ф6: отразить состояние движка на чипах (число целей, learn, CC-привязка).
+    void refreshMacroChips()
+    {
+        auto& eng = MacroEngine::get();
+        for (int i = 0; i < 8; ++i)
+        {
+            auto& chip = macroChips[(size_t) i];
+            const int  n    = eng.targetCount (i);
+            const auto bind = eng.getCcBinding (i);
+
+            juce::String text = "M" + juce::String (i + 1);
+            if (n > 0)
+                text << " \xc2\xb7 " << n;
+            chip.setText (text, juce::dontSendNotification);
+            chip.setColour (juce::Label::ColourIds::textColourId,
+                            eng.isLearnArmed (i) ? Theme::accent
+                                                 : (n > 0 ? Theme::amber : Theme::dim));
+
+            juce::String tip ("Drag onto any knob to assign target (drop again to remove); right-click for CC");
+            if (bind.cc >= 0)
+                tip << "  [CC#" << bind.cc << " ch" << bind.channel << "]";
+            chip.setTooltip (tip);
         }
     }
 
@@ -353,8 +422,8 @@ struct VoicePage   : public Component, public Slider::Listener, public ComboBox:
             const int cx = area.getX() + c * cellW;
             const int cy = area.getY() + r * cellH;
             const int kx = cx + (cellW - knobSize) / 2;
-            macroKnobs [(size_t) i].setBounds (kx, cy + 2, knobSize, knobSize);
-            macroLabels[(size_t) i].setBounds (cx, cy + 2 + knobSize, cellW, 14);
+            macroKnobs[(size_t) i].setBounds (kx, cy + 2, knobSize, knobSize);
+            macroChips[(size_t) i].setBounds (cx, cy + 2 + knobSize, cellW, 14);
         }
     }
 
@@ -2076,6 +2145,17 @@ struct VoicePage   : public Component, public Slider::Listener, public ComboBox:
     }
     void sliderValueChanged (Slider* slider) override
     {
+        // Ф6: крутилка макроса → раскидать по целям (движок двигает целевые
+        // MidiSlider'ы с нотификацией — те сами шлют SysEx и обновляют UI).
+        for (int i = 0; i < 8; ++i)
+        {
+            if (slider == &macroKnobs[(size_t) i])
+            {
+                MacroEngine::get().apply (i, slider->getValue() / 127.0);
+                return;
+            }
+        }
+
         if (slider == &sliderMixerEl1Efsendsel)
             getLiveSynthState().elementEfsendselRaw[0] = (int) slider->getValue();
         else if (slider == &sliderMixerEl2Efsendsel)
@@ -2415,7 +2495,34 @@ void setNombreElements (int nombre)
     Component macroColumn;
     Label     macroTitle;
     std::array<juce::Slider, 8> macroKnobs;
-    std::array<juce::Label,  8> macroLabels;
+
+    // Ф6: чип макроса — drag-хэндл назначения целей + меню ПКМ (Learn CC / Clear).
+    // Драг находит ближайший DragAndDropContainer-предок — VoicePage.
+    class MacroChip : public juce::Label
+    {
+    public:
+        int macroIndex = 0;
+        std::function<void (int)> onRightClick;
+
+        void mouseDown (const juce::MouseEvent& e) override
+        {
+            if (e.mods.isPopupMenu())
+            {
+                if (onRightClick != nullptr)
+                    onRightClick (macroIndex);
+                return;
+            }
+            juce::Label::mouseDown (e);
+        }
+
+        void mouseDrag (const juce::MouseEvent&) override
+        {
+            if (auto* c = juce::DragAndDropContainer::findParentDragContainerFor (this))
+                if (! c->isDragAndDropActive())
+                    c->startDragging ("macro:" + juce::String (macroIndex), this);
+        }
+    };
+    std::array<MacroChip, 8> macroChips;
     FiltreControlLookAndFeel    macroKnobLookAndFeel;
 
     // -------- Этап 3 редизайна: правая колонка = микшер активного элемента --------

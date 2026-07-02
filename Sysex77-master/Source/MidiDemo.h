@@ -51,6 +51,7 @@
 #include "LiveSynthState.h"
 #include "EditorPatchDirtyGate.h"
 #include "Sy99HardwareMappingRuntime.h"
+#include "MacroEngine.h"   // Ф6: макросы — приём CC (learn/привязка)
 #include "MidiStreamLogger.h"
 
 // Set to 1 for temporary logs: queue sizes per async drain + max consecutive identical SysEx in batch.
@@ -1052,6 +1053,7 @@ private:
             const int ccValue = message.getControllerValue();
             juce::MessageManager::callAsync ([portName, ch, cc, ccValue]()
             {
+                MacroEngine::get().handleIncomingCc (ch, cc, ccValue);   // Ф6: макросы (learn/привязка)
                 Sy99HardwareMappingRuntime::handleIncomingCc (portName, ch, cc, ccValue, sysexEngine);
             });
         }

@@ -13,6 +13,7 @@
 #pragma once
 
 #include "../JuceLibraryCode/JuceHeader.h"
+#include "MacroEngine.h"   // Ф6: MidiSlider — дроп-цель макросов ("macro:N")
 class ElementComponent    : public Component
 {
 public:
@@ -75,9 +76,10 @@ private:
 */
 
 
-class MidiSlider   : public Slider , public Slider::Listener, public Value::Listener
+class MidiSlider   : public Slider , public Slider::Listener, public Value::Listener,
+                     public DragAndDropTarget   // Ф6: дроп-цель макросов
 {
-    
+
 public:
     MidiSlider()
     {
@@ -298,6 +300,30 @@ public:
     {
         sender.send (oscAddressPatern, (uint8) data[0], data[1], data[2], data[3],
                      data[4], data[5], data[6], data[7], data[8]);
+    }
+
+    //──────────────────────────────────────────────────────────────────────────
+    // Ф6: DragAndDropTarget — приём чипа макроса ("macro:N" из Voice.h).
+    // Дроп назначает этот слайдер целью макроса N (повторный дроп — снимает).
+    // Дроп из мод-матрицы Ф5 (описание int) сюда не попадает — не интересен.
+    //──────────────────────────────────────────────────────────────────────────
+    bool isInterestedInDragSource (const SourceDetails& details) override
+    {
+        return details.description.toString().startsWith ("macro:");
+    }
+
+    void itemDragEnter (const SourceDetails&) override  { setAlpha (0.6f); }
+    void itemDragExit  (const SourceDetails&) override  { setAlpha (1.0f); }
+
+    void itemDropped (const SourceDetails& details) override
+    {
+        setAlpha (1.0f);
+        const int macroIdx = details.description.toString()
+                                 .fromFirstOccurrenceOf (":", false, false).getIntValue();
+        const bool nowAssigned = MacroEngine::get().toggleAssign (macroIdx, this);
+        Logger::writeToLog ("Macro " + String (macroIdx + 1)
+                            + (nowAssigned ? " assigned to " : " removed from ")
+                            + getName());
     }
 
 private:
