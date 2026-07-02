@@ -242,8 +242,10 @@ public:
                 {
                     // R1=0: атаки нет — уровень стоит на стартовом (~-55 дБ, измерено),
                     // огибающая не двигается, пока держится клавиша. Плоская полка.
+                    // Бэклог §9.3: msScaled узла = 0 → шарик-плейхед стоит на старте полки
+                    // (EG не движется — шарик не должен ползти по X вдоль неё).
                     rampPath.lineTo(xRight, yStart);
-                    pushNode(tFull, tFull, xRight, yStart);
+                    pushNode(tFull, 0.0f, xRight, yStart);
                     keyOffX  = -1.0f;
                     cumMs    = tFull;       // правый край оси
                     break;
@@ -261,6 +263,9 @@ public:
                     const float xh = xForTimeMs(cumMs);
                     rampPath.lineTo(xh, yPk);              // ровная полка на пике
                     pushNode(cumMs, cumScaled, xh, yPk);
+                    // Бэклог §9.2: при i==0 условие истинно только для keyOffSegmentIdx==1;
+                    // все текущие вызыватели ramp-hold ставят 4 (WaveEg) — ветка не срабатывает.
+                    // Оставлена корректной на случай idx=1 (не мёртвый код, а запас).
                     if (i == keyOffSegmentIdx - 1)
                         keyOffX = xh;
                     continue;

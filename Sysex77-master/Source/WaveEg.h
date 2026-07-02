@@ -75,6 +75,9 @@ public:
 
         // У AWM Amplitude EG (SY99) НЕТ параметров L0/L1/L4/RL1/RL2/RR2 —
         // эти слайдеры слали кадры в несуществующие адреса (b3=0x00). Скрываем.
+        // ВНИМАНИЕ (бэклог §9.4): им НЕ вызывается setMidiSysex() — если вернуть
+        // setVisible(true) без инициализации адреса, первый поворот отправит
+        // мусорный кадр (нулевой sysexData). Перед разблокировкой задать адрес.
         sliderL0.setVisible(false);   labelL0.setVisible(false);
         sliderL1.setVisible(false);   labelL1.setVisible(false);
         sliderL4.setVisible(false);   labelL4.setVisible(false);

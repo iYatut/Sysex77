@@ -134,6 +134,12 @@ static int sysexModel;
 /** Yamaha device byte in outgoing `43 nn 34 …` payloads. Matches stable ELMODE route in `MidiSysex.h`
     (literal `0x10`) until the user selects another ID in Config. Zero was wrong for SY99 default. */
 static uint8 sysexEngine { 0x10 };
+
+// Бэклог §9.1: последний элемент, на который «следовал» редактор (AWM Amp EG).
+// File-scope (не static в функции), чтобы сбрасываться при смене войса:
+// входящий VNAM/ELMODE-кадр или Program Change → -1 → следующий кадр правки
+// снова переключит редактор, даже если номер элемента совпал со старым войсом.
+static int gLastFollowedElement = -1;
 static     float fAngle = -90 * (float_Pi / 180.0); //Radiant to draw at 90°
 File appDirPath = File::getSpecialLocation(File::userApplicationDataDirectory ).getChildFile("Application Support/Sysex77");
 
@@ -1064,7 +1070,12 @@ private:
             const int ch = message.getChannel();
 
             if (ch == 1 && pc >= 0)
+            {
                 processInboundLibraryProgramChangeOnMidiThread (pc, ch);
+                // Бэклог §9.1: PC = смена войса → сброс памяти следования
+                // (запись на message thread, где она и читается).
+                juce::MessageManager::callAsync ([] { gLastFollowedElement = -1; });
+            }
         }
 
         // Realtime single-byte messages: F8=Clock, FA=Start, FB=Continue,
@@ -1202,6 +1213,11 @@ private:
                                 refresh();
                         }
 
+                        // Бэклог §9.1: начало нового войса (VNAM 01..0A / ELMODE 00 в Voice
+                        // Common) — сбросить память следования, чтобы follow сработал заново.
+                        if (data[3] == 0x02 && data[4] == 0x00 && data[5] == 0x00 && data[6] <= 0x0A)
+                            gLastFollowedElement = -1;
+
                         // СЛЕДОВАНИЕ ЗА ЭЛЕМЕНТОМ: правят AWM Amp EG (block 0x07, NN 0x4F..0x57) —
                         // переключаем видимый Volume EG на этот элемент (b4: 00/20/40/60 → E1..E4).
                         // (Чистое переключение страницы на синте кадров не шлёт — следуем по правке.)
@@ -1210,10 +1226,9 @@ private:
                             const int el = (data[4] == 0x20) ? 2
                                          : (data[4] == 0x40) ? 3
                                          : (data[4] == 0x60) ? 4 : 1;
-                            static int lastFollowedElement = -1;
-                            if (el != lastFollowedElement)
+                            if (el != gLastFollowedElement)
                             {
-                                lastFollowedElement = el;
+                                gLastFollowedElement = el;
                                 if (auto& follow = editorFollowElementVolumeEgCallback(); follow != nullptr)
                                     follow (el);
                             }
