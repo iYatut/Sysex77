@@ -456,7 +456,7 @@ public:
         tabs->setAlwaysOnTop (true);
 
 
-        setSize (732, 520);
+        setSize (1280, 720);   // Ф7: стартовый размер 16:9 (эталон mockup_vision_wide/16x9)
         tabs->setCurrentTabIndex (1);
         intTabIndex = 1;
         startTimer (500);

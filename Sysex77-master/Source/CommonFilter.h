@@ -232,14 +232,15 @@ public:
         g.fillAll(getLookAndFeel().findColour(ResizableWindow::backgroundColourId));
 
         // Reserved area for future filter frequency response curve (top 74%)
+        // Ф7: палитра Theme вместо литералов (bg/line/accent).
         auto curveArea = getLocalBounds().removeFromTop((int)(getHeight() * 0.74f));
-        g.setColour(Colour(0xff222222));
+        g.setColour(Theme::bg);
         g.fillRect(curveArea);
-        g.setColour(Colour(0x30808080));
+        g.setColour(Theme::line.withAlpha(0.5f));
         g.drawRect(curveArea, 1);
 
         // Draw a simple mid-line as placeholder for the frequency response
-        g.setColour(Colour(0x40ff8c00));
+        g.setColour(Theme::accent.withAlpha(0.25f));
         float midY = curveArea.getY() + curveArea.getHeight() * 0.5f;
         g.drawLine(curveArea.getX() + 4.0f, midY,
                    curveArea.getRight() - 4.0f, midY, 1.5f);

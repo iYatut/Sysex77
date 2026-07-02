@@ -12,6 +12,7 @@
 #include "Oscillator.h"
 #include "../JuceLibraryCode/JuceHeader.h"
 #include "LookAndFeel.h"
+#include "Theme.h"
 
 #include "WaveVue.h"
 #include "FilterVue.h"
@@ -276,7 +277,7 @@ public:
 
 //        g.fillAll (getLookAndFeel().findColour (ResizableWindow::backgroundColourId));   // clear the background
 
-        g.setColour (Colour(0xffffffff));
+        g.setColour (Theme::text);   // Ф7: палитра вместо литерала белого
         g.addTransform(AffineTransform::rotation(fAngle));
         String str = "OP" + String(operatorID) + " ";
         if(operatorMode == 1)
