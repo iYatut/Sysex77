@@ -357,7 +357,7 @@ public:
         sysexLevel[3] = 0x0A;
         sysexLevel[6] = 0x09;
         egPan.addSegment (toPctL (sliderL0.getValue()), toPctR63 (sliderR1.getValue()),
-                         "L0\xe2\x86\x92L1", 63, sysexRate, 63, sysexLevel);
+                         String (CharPointer_UTF8 ("L0\xe2\x86\x92L1")), 63, sysexRate, 63, sysexLevel);
         sliderL0.setMidiSysex (sysexLevel);  sliderL0.setRangeAndRound (-32, 31, 0);
         sliderR1.setMidiSysex (sysexRate);   sliderR1.setRangeAndRound (0, 63, 0);
 
@@ -369,7 +369,7 @@ public:
         sysexLevel[3] = 0x0A;
         sysexLevel[6] = 0x0A;
         egPan.addSegment (toPctL (sliderL1.getValue()), toPctR63 (sliderR2.getValue()),
-                         "L1\xe2\x86\x92L2", 63, sysexRate, 63, sysexLevel);
+                         String (CharPointer_UTF8 ("L1\xe2\x86\x92L2")), 63, sysexRate, 63, sysexLevel);
         sliderL1.setMidiSysex (sysexLevel);  sliderL1.setRangeAndRound (-32, 31, 0);
         sliderR2.setMidiSysex (sysexRate);   sliderR2.setRangeAndRound (0, 63, 0);
 
@@ -381,7 +381,7 @@ public:
         sysexLevel[3] = 0x0A;
         sysexLevel[6] = 0x0B;
         egPan.addSegment (toPctL (sliderL2.getValue()), toPctR63 (sliderR3.getValue()),
-                         "L2\xe2\x86\x92L3", 63, sysexRate, 63, sysexLevel);
+                         String (CharPointer_UTF8 ("L2\xe2\x86\x92L3")), 63, sysexRate, 63, sysexLevel);
         sliderL2.setMidiSysex (sysexLevel);  sliderL2.setRangeAndRound (-32, 31, 0);
         sliderR3.setMidiSysex (sysexRate);   sliderR3.setRangeAndRound (0, 63, 0);
 
@@ -393,7 +393,7 @@ public:
         sysexLevel[3] = 0x0A;
         sysexLevel[6] = 0x0C;
         egPan.addSegment (toPctL (sliderL3.getValue()), toPctR63 (sliderR4.getValue()),
-                         "L3\xe2\x86\x92L4", 63, sysexRate, 63, sysexLevel);
+                         String (CharPointer_UTF8 ("L3\xe2\x86\x92L4")), 63, sysexRate, 63, sysexLevel);
         sliderL3.setMidiSysex (sysexLevel);  sliderL3.setRangeAndRound (-32, 31, 0);
         sliderR4.setMidiSysex (sysexRate);   sliderR4.setRangeAndRound (0, 63, 0);
 
@@ -405,7 +405,7 @@ public:
         sysexLevel[3] = 0x0A;
         sysexLevel[6] = 0x0D;
         egPan.addSegment (toPctL (sliderL4.getValue()), toPctR63 (sliderRR1.getValue()),
-                         "L4\xe2\x86\x92RL1", 63, sysexRate, 63, sysexLevel);
+                         String (CharPointer_UTF8 ("L4\xe2\x86\x92RL1")), 63, sysexRate, 63, sysexLevel);
         sliderL4.setMidiSysex (sysexLevel);   sliderL4.setRangeAndRound (-32, 31, 0);
         sliderRR1.setMidiSysex (sysexRate);   sliderRR1.setRangeAndRound (0, 63, 0);
 
@@ -417,7 +417,7 @@ public:
         sysexLevel[3] = 0x0A;
         sysexLevel[6] = 0x0E;
         egPan.addSegment (toPctL (sliderRL1.getValue()), toPctR63 (sliderRR2.getValue()),
-                         "RL1\xe2\x86\x92RL2", 63, sysexRate, 63, sysexLevel);
+                         String (CharPointer_UTF8 ("RL1\xe2\x86\x92RL2")), 63, sysexRate, 63, sysexLevel);
         sliderRL1.setMidiSysex (sysexLevel);  sliderRL1.setRangeAndRound (-32, 31, 0);
         sliderRR2.setMidiSysex (sysexRate);   sliderRR2.setRangeAndRound (0, 63, 0);
 

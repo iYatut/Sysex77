@@ -94,7 +94,8 @@ public:
         titleLabel.setFont (juce::Font (15.0f, juce::Font::bold));
         addAndMakeVisible (titleLabel);
 
-        hintLabel.setText ("Drag a source onto a knob to assign  \xc2\xb7  turn the knob to set range",
+        hintLabel.setText (juce::String (juce::CharPointer_UTF8 (
+                               "Drag a source onto a knob to assign  \xc2\xb7  turn the knob to set range")),
                            juce::dontSendNotification);
         hintLabel.setJustificationType (juce::Justification::centredLeft);
         hintLabel.setColour (juce::Label::textColourId, Theme::dim);
@@ -102,7 +103,7 @@ public:
         addAndMakeVisible (hintLabel);
 
         closeButton.setLookAndFeel (&buttonLaf);
-        closeButton.setButtonText ("\xe2\x9c\x95");
+        closeButton.setButtonText (juce::String (juce::CharPointer_UTF8 ("\xe2\x9c\x95")));
         closeButton.onClick = [this] { if (onClose) onClose(); };
         addAndMakeVisible (closeButton);
 
@@ -332,7 +333,7 @@ private:
             if (asn <= 0)
             {
                 clearRing();
-                updateAsnLabel ("\xe2\x80\x94");
+                updateAsnLabel (juce::String (juce::CharPointer_UTF8 ("\xe2\x80\x94")));
                 return;
             }
             if (const auto* s = panel.findSourceByAsn (asn))

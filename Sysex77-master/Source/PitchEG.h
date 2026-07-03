@@ -208,25 +208,25 @@ public:
 
         // Segment 0: L0 → R1 → L1
         sysexdata[6] = 0x09; sysexdata2[6] = 0x03;
-        egPitch.addSegment(toPctL(sliderL0.getValue()), toPctR(sliderR1.getValue()), "L0\xe2\x86\x92L1", 63, sysexdata, 63, sysexdata2);
+        egPitch.addSegment(toPctL(sliderL0.getValue()), toPctR(sliderR1.getValue()), String (CharPointer_UTF8 ("L0\xe2\x86\x92L1")), 63, sysexdata, 63, sysexdata2);
         sliderL0.setMidiSysex(sysexdata);  sliderL0.setRangeAndRound(-64, 63, 0);
         sliderR1.setMidiSysex(sysexdata2); sliderR1.setRangeAndRound(0, 63, 0);
 
         // Segment 1: L1 → R2 → L2
         sysexdata[6] = 0x0a; sysexdata2[6] = 0x04;
-        egPitch.addSegment(toPctL(sliderL1.getValue()), toPctR(sliderR2.getValue()), "L1\xe2\x86\x92L2", 63, sysexdata, 63, sysexdata2);
+        egPitch.addSegment(toPctL(sliderL1.getValue()), toPctR(sliderR2.getValue()), String (CharPointer_UTF8 ("L1\xe2\x86\x92L2")), 63, sysexdata, 63, sysexdata2);
         sliderL1.setMidiSysex(sysexdata);  sliderL1.setRangeAndRound(-64, 63, 0);
         sliderR2.setMidiSysex(sysexdata2); sliderR2.setRangeAndRound(0, 63, 0);
 
         // Segment 2: L2 → R3 → L3
         sysexdata[6] = 0x0b; sysexdata2[6] = 0x05;
-        egPitch.addSegment(toPctL(sliderL2.getValue()), toPctR(sliderR3.getValue()), "L2\xe2\x86\x92L3", 63, sysexdata, 63, sysexdata2);
+        egPitch.addSegment(toPctL(sliderL2.getValue()), toPctR(sliderR3.getValue()), String (CharPointer_UTF8 ("L2\xe2\x86\x92L3")), 63, sysexdata, 63, sysexdata2);
         sliderL2.setMidiSysex(sysexdata);  sliderL2.setRangeAndRound(-64, 63, 0);
         sliderR3.setMidiSysex(sysexdata2); sliderR3.setRangeAndRound(0, 63, 0);
 
         // Segment 3 (release): L3 → RR → RL
         sysexdata[6] = 0x0c; sysexdata2[6] = 0x06;
-        egPitch.addSegment(toPctL(sliderL3.getValue()), toPctR(sliderRR1.getValue()), "L3\xe2\x86\x92RL", 63, sysexdata, 63, sysexdata2);
+        egPitch.addSegment(toPctL(sliderL3.getValue()), toPctR(sliderRR1.getValue()), String (CharPointer_UTF8 ("L3\xe2\x86\x92RL")), 63, sysexdata, 63, sysexdata2);
         sliderL3.setMidiSysex(sysexdata);   sliderL3.setRangeAndRound(-64, 63, 0);
         sliderRR1.setMidiSysex(sysexdata2); sliderRR1.setRangeAndRound(0, 63, 0);
 

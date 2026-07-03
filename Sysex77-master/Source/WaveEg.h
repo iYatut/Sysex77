@@ -269,23 +269,23 @@ public:
         // Прежний костыль (element==1 ? 62) — ошибочно скопирован от R2 E1 (там display=raw-1),
         // к R1 не относится. Проверить на железе, что R1=63 на E1 шлётся корректно.
         sliderR1.setRangeAndRound(0, 63, 0);
-        egWave.addSegment(100, toPctR(sliderR1.getValue()), "R1\xe2\x86\x92max", 63, sysexR1, 63, sysexDummy);
+        egWave.addSegment(100, toPctR(sliderR1.getValue()), String (CharPointer_UTF8 ("R1\xe2\x86\x92max")), 63, sysexR1, 63, sysexDummy);
 
         int sysexR2[9] = { 0x43, 0x10, 0x34, 0x07, elemOffset, 0x00, 0x51, 0x00, 0 };
         sliderR2.setMidiSysex(sysexR2);    sliderR2.setRangeAndRound(0, 63, 0);
         int sysexL2[9] = { 0x43, 0x10, 0x34, 0x07, elemOffset, 0x00, 0x55, 0x00, 0 };
         sliderL2.setMidiSysex(sysexL2);    sliderL2.setRangeAndRound(0, 63, 0);
-        egWave.addSegment(toPctL(sliderL2.getValue()), toPctR(sliderR2.getValue()), "R2\xe2\x86\x92L2", 63, sysexR2, 63, sysexL2);
+        egWave.addSegment(toPctL(sliderL2.getValue()), toPctR(sliderR2.getValue()), String (CharPointer_UTF8 ("R2\xe2\x86\x92L2")), 63, sysexR2, 63, sysexL2);
 
         int sysexR3[9] = { 0x43, 0x10, 0x34, 0x07, elemOffset, 0x00, 0x52, 0x00, 0 };
         sliderR3.setMidiSysex(sysexR3);    sliderR3.setRangeAndRound(0, 63, 0);
         int sysexL3[9] = { 0x43, 0x10, 0x34, 0x07, elemOffset, 0x00, 0x56, 0x00, 0 };
         sliderL3.setMidiSysex(sysexL3);    sliderL3.setRangeAndRound(0, 63, 0);
-        egWave.addSegment(toPctL(sliderL3.getValue()), toPctR(sliderR3.getValue()), "R3\xe2\x86\x92L3", 63, sysexR3, 63, sysexL3);
+        egWave.addSegment(toPctL(sliderL3.getValue()), toPctR(sliderR3.getValue()), String (CharPointer_UTF8 ("R3\xe2\x86\x92L3")), 63, sysexR3, 63, sysexL3);
 
         int sysexR4[9] = { 0x43, 0x10, 0x34, 0x07, elemOffset, 0x00, 0x53, 0x00, 0 };
         sliderR4.setMidiSysex(sysexR4);    sliderR4.setRangeAndRound(0, 63, 0);
-        egWave.addSegment(0, toPctR(sliderR4.getValue()), "R4\xe2\x86\x92""0", 63, sysexR4, 63, sysexDummy);
+        egWave.addSegment(0, toPctR(sliderR4.getValue()), String (CharPointer_UTF8 ("R4\xe2\x86\x92""0")), 63, sysexR4, 63, sysexDummy);
 
         int sysexRR1[9] = { 0x43, 0x10, 0x34, 0x07, elemOffset, 0x00, 0x54, 0x00, 0 };
         sliderRR1.setMidiSysex(sysexRR1);  sliderRR1.setRangeAndRound(0, 63, 0);

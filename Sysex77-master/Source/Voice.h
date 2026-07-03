@@ -134,7 +134,7 @@ struct VoicePage   : public Component, public Slider::Listener, public ComboBox:
         addChildComponent (modMatrixPanel);                 // скрыт до нажатия MOD
         btModMatrix.setColour (TextButton::ColourIds::buttonColourId,     Theme::raised);
         btModMatrix.setColour (TextButton::ColourIds::textColourOffId,    Theme::text);
-        btModMatrix.setTooltip ("Modulation matrix \xe2\x80\x94 drag a source onto a knob");
+        btModMatrix.setTooltip (String (CharPointer_UTF8 ("Modulation matrix \xe2\x80\x94 drag a source onto a knob")));
         btModMatrix.addListener (this);
         addChildComponent (btModMatrix);                    // виден только в новой раскладке
         
@@ -360,8 +360,8 @@ struct VoicePage   : public Component, public Slider::Listener, public ComboBox:
         const int  nTargets = eng.targetCount (i);
 
         juce::PopupMenu m;
-        m.addItem (1, eng.isLearnArmed (i) ? "Learn CC: waiting\xe2\x80\xa6 (click to cancel)"
-                                           : "Learn CC (then move a controller)");
+        m.addItem (1, eng.isLearnArmed (i) ? String (CharPointer_UTF8 ("Learn CC: waiting\xe2\x80\xa6 (click to cancel)"))
+                                           : String ("Learn CC (then move a controller)"));
         m.addItem (2, bind.cc >= 0 ? "Unbind CC #" + juce::String (bind.cc)
                                        + " ch" + juce::String (bind.channel)
                                    : "Unbind CC",
@@ -390,7 +390,7 @@ struct VoicePage   : public Component, public Slider::Listener, public ComboBox:
 
             juce::String text = "M" + juce::String (i + 1);
             if (n > 0)
-                text << " \xc2\xb7 " << n;
+                text << juce::String (juce::CharPointer_UTF8 (" \xc2\xb7 ")) << n;
             chip.setText (text, juce::dontSendNotification);
             chip.setColour (juce::Label::ColourIds::textColourId,
                             eng.isLearnArmed (i) ? Theme::accent
@@ -536,7 +536,7 @@ struct VoicePage   : public Component, public Slider::Listener, public ComboBox:
         restyle (mixerColOutput);
         restyle (mixerColEfSend);
 
-        mixerTitle.setText ("MIXER · EL " + juce::String (n), juce::dontSendNotification);
+        mixerTitle.setText (juce::String (juce::CharPointer_UTF8 ("MIXER \xc2\xb7 EL ")) + juce::String (n), juce::dontSendNotification);
         mixerColumn.repaint();
         layoutMixerColumn();
     }
@@ -2554,8 +2554,8 @@ void setNombreElements (int nombre)
 
     Component volEgColumn;
     Component filtEgColumn;
-    Label volEgTitle  { "", "Volume EG \xc2\xb7 \xd0\xbf\xd0\xb0\xd1\x80\xd0\xb0\xd0\xbc\xd0\xb5\xd1\x82\xd1\x80\xd1\x8b" };
-    Label filtEgTitle { "", "Filter EG \xc2\xb7 \xd0\xbf\xd0\xb0\xd1\x80\xd0\xb0\xd0\xbc\xd0\xb5\xd1\x82\xd1\x80\xd1\x8b" };
+    Label volEgTitle  { "", String (CharPointer_UTF8 ("Volume EG \xc2\xb7 \xd0\xbf\xd0\xb0\xd1\x80\xd0\xb0\xd0\xbc\xd0\xb5\xd1\x82\xd1\x80\xd1\x8b")) };
+    Label filtEgTitle { "", String (CharPointer_UTF8 ("Filter EG \xc2\xb7 \xd0\xbf\xd0\xb0\xd1\x80\xd0\xb0\xd0\xbc\xd0\xb5\xd1\x82\xd1\x80\xd1\x8b")) };
 
     // Volume EG (AWM Amp EG): R1,R2,R3,R4,RR1,L2,L3,Slope — адреса b3=0x07 (см. WaveEg.h).
     static constexpr int kNumVolEg = 8;
@@ -2568,9 +2568,11 @@ void setNombreElements (int nombre)
     std::array<juce::Label, (size_t) kNumFiltEg> filtEgLabels;
 
     // Кнопки режима левой колонки (кладём на VoicePage, позиционируем в resized()).
-    TextButton btExpandVolEg  { "\xe2\xa4\xa2 Vol EG" };
-    TextButton btExpandFiltEg { "\xe2\xa4\xa2 Filt EG" };
-    TextButton btBackToMacros { "\xe2\x86\xa9 \xd0\xbc\xd0\xb0\xd0\xba\xd1\x80\xd0\xbe\xd1\x81\xd1\x8b" };
+    // UTF-8 литералы обязаны идти через CharPointer_UTF8 — иначе JUCE в Release
+    // трактует байты как Latin-1 и рисует кракозябры («â¤¢» вместо «⤢»).
+    TextButton btExpandVolEg  { String (CharPointer_UTF8 ("\xe2\xa4\xa2 Vol EG")) };
+    TextButton btExpandFiltEg { String (CharPointer_UTF8 ("\xe2\xa4\xa2 Filt EG")) };
+    TextButton btBackToMacros { String (CharPointer_UTF8 ("\xe2\x86\xa9 \xd0\xbc\xd0\xb0\xd0\xba\xd1\x80\xd0\xbe\xd1\x81\xd1\x8b")) };
 
     // Ф5: тумблер оверлея мод-матрицы (drag-to-modulate) + сам оверлей.
     TextButton     btModMatrix { "MOD" };
