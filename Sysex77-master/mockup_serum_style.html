@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>SY99 · Serum-style</title>
+<style>
+  :root{
+    --acc:#2fd6c8;          /* бирюзовый акцент (как Serum) */
+    --acc2:#ff8c00;
+    --txt:#dfe3e8; --dim:#7c828d; --faint:#4a4f59;
+    --bg0:#0d0f13; --bg1:#15181e; --panel:#1b1f27; --panel2:#222732;
+    --line:#2b313c;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100%;
+    background:radial-gradient(1200px 500px at 50% -10%, #1c2029 0%, #0d0f13 60%);
+    color:var(--txt);font:13px/1.4 "Segoe UI",system-ui,sans-serif;padding:18px;
+    display:flex;justify-content:center}
+  .unit{width:600px;background:linear-gradient(180deg,#181b22,#121419);
+    border:1px solid #2a2f3a;border-radius:14px;overflow:hidden;
+    box-shadow:0 18px 50px #000a, inset 0 1px 0 #ffffff08}
+  /* top bar */
+  .bar{display:flex;align-items:center;gap:14px;padding:11px 16px;
+    background:linear-gradient(180deg,#1d2129,#161922);border-bottom:1px solid #2a2f3a}
+  .logo{font-weight:700;letter-spacing:2px;font-size:15px;
+    background:linear-gradient(90deg,var(--acc),#7ee8df);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .logo small{color:var(--dim);font-weight:400;letter-spacing:1px;margin-left:6px;font-size:11px}
+  .pills{margin-left:auto;display:flex;gap:4px}
+  .pills span{font-size:11px;color:var(--dim);padding:5px 12px;border-radius:20px;cursor:pointer;
+    border:1px solid transparent}
+  .pills span.on{color:#06201e;background:linear-gradient(180deg,#43e6d6,#26b5a8);
+    box-shadow:0 0 14px #2fd6c870, inset 0 1px 0 #ffffff60;font-weight:600}
+  .body{padding:16px}
+  .modlabel{font-size:10.5px;letter-spacing:2px;color:var(--dim);text-transform:uppercase;margin:0 0 8px}
+  /* envelope display */
+  .screen{position:relative;background:radial-gradient(700px 200px at 30% 0%, #11202099, #0c0e12);
+    border:1px solid #2a2f3a;border-radius:10px;padding:6px;
+    box-shadow:inset 0 2px 14px #000a}
+  .screen svg{display:block;width:100%;height:170px}
+  /* readouts under graph */
+  .reads{display:flex;gap:8px;margin-top:12px}
+  .read{flex:1;background:linear-gradient(180deg,#1e2330,#171b23);border:1px solid #2a2f3a;
+    border-radius:8px;padding:8px 6px;text-align:center}
+  .read .l{font-size:9.5px;letter-spacing:1.5px;color:var(--dim);text-transform:uppercase}
+  .read .v{font-size:16px;font-weight:600;margin-top:3px;
+    color:var(--acc);text-shadow:0 0 10px #2fd6c855;font-variant-numeric:tabular-nums}
+  .read .u{font-size:9px;color:var(--faint)}
+  /* knob row */
+  .knobs{display:flex;justify-content:space-between;gap:10px;margin-top:18px}
+  .kb{text-align:center;width:88px}
+  .kb .nm{font-size:10px;letter-spacing:1.2px;color:var(--dim);text-transform:uppercase;margin-bottom:8px}
+  .dial{width:64px;height:64px;border-radius:50%;margin:0 auto;position:relative}
+  .dial .ring{position:absolute;inset:0;border-radius:50%}
+  .dial .body{position:absolute;inset:9px;border-radius:50%;
+    background:radial-gradient(circle at 38% 30%, #353c49, #1a1e26 70%);
+    border:1px solid #11141a;box-shadow:inset 0 2px 5px #ffffff10, 0 3px 7px #0008}
+  .dial .ptr{position:absolute;left:50%;top:9px;width:3px;height:16px;border-radius:3px;
+    background:var(--acc);box-shadow:0 0 8px var(--acc);transform-origin:50% 23px}
+  .kb .vl{font-size:12px;margin-top:9px;color:var(--txt);font-variant-numeric:tabular-nums}
+  /* element pills */
+  .els{display:flex;gap:6px;margin:2px 0 16px}
+  .els span{flex:1;text-align:center;font-size:11px;padding:6px 0;border-radius:7px;cursor:pointer;
+    color:var(--dim);background:#171b22;border:1px solid #262b34}
+  .els span.on{color:#06201e;background:linear-gradient(180deg,#43e6d6,#26b5a8);
+    box-shadow:0 0 12px #2fd6c860;font-weight:600;border-color:transparent}
+  .foot{display:flex;align-items:center;gap:8px;padding:10px 16px;border-top:1px solid #2a2f3a;
+    background:#13161c;color:var(--dim);font-size:11px}
+  .foot .dotled{width:7px;height:7px;border-radius:50%;background:var(--acc);box-shadow:0 0 8px var(--acc)}
+</style>
+</head>
+<body>
+<div class="unit">
+  <div class="bar">
+    <span class="logo">SY99<small>Big Voice</small></span>
+    <div class="pills">
+      <span class="on">Amp env</span><span>Pitch env</span><span>Filter env</span><span>LFO</span>
+    </div>
+  </div>
+
+  <div class="body">
+    <div class="els">
+      <span class="on">El 1 · AFM</span><span>El 2 · AWM</span><span style="opacity:.45">El 3</span><span style="opacity:.45">El 4</span>
+    </div>
+
+    <p class="modlabel">Amplitude envelope</p>
+    <div class="screen">
+      <svg viewBox="0 0 580 170" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="fill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#2fd6c8" stop-opacity="0.42"/>
+            <stop offset="1" stop-color="#2fd6c8" stop-opacity="0.02"/>
+          </linearGradient>
+          <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+            <feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+        </defs>
+        <g stroke="#222732" stroke-width="1">
+          <line x1="0" y1="42" x2="580" y2="42"/><line x1="0" y1="85" x2="580" y2="85"/><line x1="0" y1="128" x2="580" y2="128"/>
+          <line x1="145" y1="0" x2="145" y2="160"/><line x1="290" y1="0" x2="290" y2="160"/><line x1="435" y1="0" x2="435" y2="160"/>
+        </g>
+        <polygon points="12,158 12,20 95,28 250,96 360,96 430,96 430,158" fill="url(#fill)"/>
+        <polyline points="12,158 12,20 95,28 250,96 360,96 430,96" fill="none" stroke="#3ee8d8" stroke-width="2.5" filter="url(#glow)"/>
+        <polyline points="430,96 520,158" fill="none" stroke="#ffb648" stroke-width="2.5" stroke-dasharray="4 4" filter="url(#glow)"/>
+        <line x1="430" y1="6" x2="430" y2="160" stroke="#ffd24d" stroke-width="1" stroke-dasharray="3 5" opacity="0.7"/>
+        <text x="436" y="15" fill="#ffd24d" font-size="10" font-family="Segoe UI">key off</text>
+        <text x="6" y="14" fill="#5b616c" font-size="10">0 dB</text>
+        <text x="540" y="154" fill="#5b616c" font-size="10">время</text>
+        <g fill="#0d0f13" stroke="#3ee8d8" stroke-width="2">
+          <circle cx="12" cy="20" r="5" filter="url(#glow)"/><circle cx="250" cy="96" r="5" filter="url(#glow)"/>
+          <circle cx="360" cy="96" r="5" filter="url(#glow)"/><circle cx="430" cy="96" r="5" filter="url(#glow)"/>
+        </g>
+        <circle cx="160" cy="59" r="6" fill="#fff" filter="url(#glow)"/>
+      </svg>
+    </div>
+
+    <div class="reads">
+      <div class="read"><div class="l">Attack</div><div class="v">4</div><div class="u">R1 · 8 ms</div></div>
+      <div class="read"><div class="l">Decay</div><div class="v">20</div><div class="u">R2 · 1.6 s</div></div>
+      <div class="read"><div class="l">Sustain</div><div class="v">48</div><div class="u">L3 · −22 dB</div></div>
+      <div class="read"><div class="l">Release</div><div class="v">14</div><div class="u">RR1 · 4.2 s</div></div>
+    </div>
+
+    <div class="knobs">
+      <div class="kb" data-val="100" data-min="0" data-max="127"><div class="nm">Level</div></div>
+      <div class="kb" data-val="0" data-min="-7" data-max="7"><div class="nm">Rate Scale</div></div>
+      <div class="kb" data-val="0" data-min="0" data-max="63"><div class="nm">Hold</div></div>
+      <div class="kb" data-val="38" data-min="0" data-max="63"><div class="nm">Cutoff</div></div>
+      <div class="kb" data-val="64" data-min="0" data-max="127"><div class="nm">Pan</div></div>
+    </div>
+  </div>
+
+  <div class="foot"><span class="dotled"></span> MIDI in · note C3 · playhead live &nbsp;·&nbsp; режим: normal</div>
+</div>
+
+<script>
+document.querySelectorAll('.kb').forEach(function(k){
+  var val=+k.dataset.val,min=+k.dataset.min,max=+k.dataset.max;
+  var f=Math.max(0,Math.min(1,(val-min)/(max-min))),deg=270*f;
+  var d=document.createElement('div');d.className='dial';
+  var ring=document.createElement('div');ring.className='ring';
+  ring.style.background='conic-gradient(from 225deg, #2fd6c8 0deg '+deg+'deg, #262b34 '+deg+'deg 270deg, transparent 270deg)';
+  ring.style.boxShadow='0 0 12px #2fd6c840';
+  var body=document.createElement('div');body.className='body';
+  var ptr=document.createElement('div');ptr.className='ptr';
+  ptr.style.transform='rotate('+(-135+deg)+'deg)';
+  d.appendChild(ring);d.appendChild(body);d.appendChild(ptr);
+  k.appendChild(d);
+  var v=document.createElement('div');v.className='vl';
+  v.textContent=(min<0&&val>0?'+':'')+val;
+  k.appendChild(v);
+});
+</script>
+</body>
+</html>

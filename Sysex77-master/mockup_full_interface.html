@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>SY99 editor — макет интерфейса</title>
+<style>
+  :root{
+    --bg:#13151a;--panel:#1b1e25;--panel2:#21252e;--line:#2c313c;
+    --txt:#e8e6e1;--dim:#8b8f99;--track:#333845;--acc:#ff8c00;
+    --e1:#35c5d6;--e2:#3b82f6;--e3:#9b7be8;--e4:#34d399;
+    --grn:#34d399;--cy:#35c5d6;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#0c0d11;color:var(--txt);
+    font:12px/1.35 "Segoe UI",system-ui,sans-serif;padding:14px;display:flex;justify-content:flex-end}
+  .dock{width:420px;background:var(--bg);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .head{display:flex;align-items:center;gap:8px;background:#0f1116;padding:6px 10px;border-bottom:1px solid var(--line)}
+  .head .ttl{color:var(--acc);font-weight:600;font-size:12px}
+  .head .mem{margin-left:auto;font-size:10px;color:var(--dim)}
+  .tabbar{display:flex;gap:2px;background:#0f1116;padding:5px 8px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .tabbar span{font-size:10.5px;color:var(--dim);padding:4px 9px;border-radius:5px;cursor:pointer}
+  .tabbar span.on{background:var(--acc);color:#1a1205}
+  .page{display:none;padding:8px 10px}
+  .page.on{display:block}
+  .sec{padding:7px 0;border-bottom:1px solid var(--line)}
+  .sec:last-child{border-bottom:0}
+  .sec h3{margin:0 0 7px;font-size:10px;font-weight:600;color:var(--acc);text-transform:uppercase;letter-spacing:.5px;display:flex;align-items:center;gap:6px}
+  .sec h3 .ln{flex:1;height:1px;background:var(--line)}
+  .sel{background:var(--panel2);border:1px solid var(--line);border-radius:5px;color:var(--txt);padding:4px 7px;font-size:11px;width:100%;margin-bottom:7px}
+  .kr{display:flex;flex-wrap:wrap;gap:6px}
+  .k{width:54px;text-align:center}
+  .k .nm{font-size:9px;color:var(--dim);height:20px;display:flex;align-items:flex-end;justify-content:center;line-height:1.1}
+  .dial{width:34px;height:34px;border-radius:50%;margin:2px auto 0;position:relative;background:var(--track)}
+  .dial .face{position:absolute;inset:5px;border-radius:50%;background:var(--panel2);border:1px solid #00000060}
+  .dial .ptr{position:absolute;left:50%;top:50%;width:1.6px;height:12px;background:var(--txt);transform-origin:bottom center;border-radius:2px}
+  .k .vl{font-size:9.5px;margin-top:2px;font-variant-numeric:tabular-nums}
+  .k .as{font-size:8px;color:var(--dim);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tog{display:inline-flex;border:1px solid var(--line);border-radius:5px;overflow:hidden}
+  .tog span{padding:3px 8px;font-size:10px;color:var(--dim);cursor:pointer}
+  .tog span.on{background:var(--acc);color:#1a1205}
+  .elsel{display:flex;gap:3px;margin-bottom:7px}
+  .elsel span{flex:1;text-align:center;font-size:10px;padding:4px 0;border:1px solid var(--line);border-radius:5px;color:var(--dim);cursor:pointer}
+  .elsel span.on{background:var(--cy);color:#08252a;border-color:var(--cy)}
+  table.mx{width:100%;border-collapse:collapse;font-size:10px}
+  table.mx th,table.mx td{padding:3px 4px;text-align:center;border-bottom:1px solid #23262e}
+  table.mx th.p,table.mx td.p{text-align:left;color:var(--dim);font-weight:400;white-space:nowrap}
+  table.mx thead th{font-size:10px;font-weight:600;color:#0f1116;border-radius:4px}
+  .off{color:#52555e}
+  /* mixer channel strips */
+  .strips{display:flex;gap:8px}
+  .strip{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 5px;display:flex;flex-direction:column;align-items:center;gap:6px}
+  .strip .h{font-size:11px;font-weight:600;width:100%;text-align:center;border-radius:4px;color:#0f1116;padding:2px 0}
+  .fader{width:14px;height:80px;background:var(--track);border-radius:7px;position:relative}
+  .fader .fill{position:absolute;bottom:0;left:0;right:0;border-radius:7px;background:var(--acc)}
+  .fader .cap{position:absolute;left:-3px;right:-3px;height:6px;background:var(--txt);border-radius:2px}
+  .out span{font-size:9px;border:1px solid var(--line);border-radius:3px;padding:1px 5px;color:var(--dim);margin:0 1px}
+  .out span.on{background:#0f6e56;color:#cfeee2;border-color:#0f6e56}
+  /* eg graph */
+  .eg{background:#0f1116;border:1px solid var(--line);border-radius:7px;padding:4px}
+  /* algorithm grid */
+  .alg{display:flex;gap:10px;align-items:center}
+  .ops{display:flex;flex-wrap:wrap;gap:3px;width:96px}
+  .ops .op{width:28px;height:22px;border:1px solid var(--line);border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--dim);background:var(--panel2)}
+  .ops .op.c{border-color:var(--acc);color:var(--acc)}
+  .oprow{display:flex;gap:3px;margin-bottom:7px}
+  .oprow span{flex:1;text-align:center;font-size:10px;padding:4px 0;border:1px solid var(--line);border-radius:5px;color:var(--dim);cursor:pointer}
+  .oprow span.on{background:var(--acc);color:#1a1205;border-color:var(--acc)}
+  .note{color:var(--dim);font-size:10px;padding:7px 10px;border-top:1px solid var(--line)}
+  .frow{display:flex;gap:8px}
+  .fblock{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px}
+  .fblock .ft{font-size:10px;color:var(--acc);font-weight:600;margin-bottom:6px}
+</style>
+</head>
+<body>
+<div class="dock">
+  <div class="head"><span class="ttl">SY99 · Big Voice</span><span class="mem">Int · A11</span></div>
+  <div class="tabbar" id="tabs">
+    <span data-p="common" class="on">Common</span>
+    <span data-p="mixer">Mixer</span>
+    <span data-p="awm">AWM</span>
+    <span data-p="afm">AFM</span>
+    <span data-p="filter">Filter</span>
+    <span data-p="fx">Fx</span>
+  </div>
+
+  <!-- COMMON -->
+  <div class="page on" id="common">
+    <div class="sec">
+      <select class="sel"><option>Voice Mode · 1AFM + 1AWM poly</option></select>
+      <div class="kr">
+        <div class="k" data-val="100" data-min="0" data-max="127"><div class="nm">Total Lvl</div></div>
+        <div class="k" data-val="2" data-min="0" data-max="7"><div class="nm">Rnd Pitch</div></div>
+        <div class="k" data-val="0" data-min="0" data-max="65"><div class="nm">Microtune</div></div>
+        <div class="k" data-val="40" data-min="0" data-max="127"><div class="nm">Porta T</div></div>
+        <div style="align-self:flex-end"><div class="tog"><span class="on">Full</span><span>Fing</span></div></div>
+      </div>
+    </div>
+    <div class="sec">
+      <h3>Control · depth + assign <span class="ln"></span></h3>
+      <div class="kr">
+        <div class="k" data-val="2" data-min="0" data-max="12"><div class="nm">PB Whl</div><div class="as">r2</div></div>
+        <div class="k" data-val="0" data-min="0" data-max="12"><div class="nm">AT PB</div><div class="as">r0</div></div>
+        <div class="k" data-val="64" data-min="0" data-max="127"><div class="nm">Pitch M</div><div class="as">MW</div></div>
+        <div class="k" data-val="0" data-min="0" data-max="127"><div class="nm">Amp M</div><div class="as">—</div></div>
+        <div class="k" data-val="0" data-min="0" data-max="127"><div class="nm">Filt M</div><div class="as">MW</div></div>
+        <div class="k" data-val="64" data-min="0" data-max="127"><div class="nm">Pan LFO</div><div class="as">—</div></div>
+        <div class="k" data-val="0" data-min="0" data-max="127"><div class="nm">Pan Bias</div><div class="as">Pan</div></div>
+        <div class="k" data-val="0" data-min="0" data-max="127"><div class="nm">EG Bias</div><div class="as">Brth</div></div>
+        <div class="k" data-val="0" data-min="0" data-max="127"><div class="nm">Cutoff</div><div class="as">—</div></div>
+      </div>
+    </div>
+    <div class="sec">
+      <h3>Elements <span class="ln"></span></h3>
+      <table class="mx">
+        <thead><tr><th class="p"></th>
+          <th style="background:var(--e1)">El1</th><th style="background:var(--e2)">El2</th>
+          <th style="background:var(--e3)">El3</th><th style="background:var(--e4)">El4</th></tr></thead>
+        <tbody>
+          <tr><td class="p">Level</td><td>127</td><td>118</td><td class="off">0</td><td class="off">0</td></tr>
+          <tr><td class="p">Detune</td><td>0</td><td>−3</td><td class="off">0</td><td class="off">0</td></tr>
+          <tr><td class="p">Note Shift</td><td>0</td><td>0</td><td class="off">0</td><td class="off">0</td></tr>
+          <tr><td class="p">Dyn Pan</td><td>Cent</td><td>P-7</td><td class="off">Cent</td><td class="off">Cent</td></tr>
+          <tr><td class="p">Note Lo/Hi</td><td>C-2/G8</td><td>C-2/G8</td><td class="off">—</td><td class="off">—</td></tr>
+          <tr><td class="p">Vel Lo/Hi</td><td>1/127</td><td>1/127</td><td class="off">—</td><td class="off">—</td></tr>
+          <tr><td class="p">Output</td><td>1</td><td>1</td><td class="off">—</td><td class="off">—</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- MIXER -->
+  <div class="page" id="mixer">
+    <div class="sec"><h3>Mixer · element balance <span class="ln"></span></h3>
+      <div class="strips" id="strips"></div>
+    </div>
+    <div class="sec"><h3>Effect send <span class="ln"></span></h3>
+      <table class="mx">
+        <thead><tr><th class="p"></th><th style="background:var(--e1)">El1</th><th style="background:var(--e2)">El2</th><th style="background:var(--e3)">El3</th><th style="background:var(--e4)">El4</th></tr></thead>
+        <tbody>
+          <tr><td class="p">Send Lvl</td><td>110</td><td>96</td><td class="off">—</td><td class="off">—</td></tr>
+          <tr><td class="p">Send Line</td><td>1</td><td>1</td><td class="off">—</td><td class="off">—</td></tr>
+          <tr><td class="p">Vel Sens</td><td>+2</td><td>0</td><td class="off">—</td><td class="off">—</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- AWM -->
+  <div class="page" id="awm">
+    <div class="elsel"><span class="on">El 1</span><span>El 2</span><span class="off">El 3</span><span class="off">El 4</span></div>
+    <div class="sec">
+      <select class="sel"><option>Wave · 11 Alto Sax (Pre1)</option></select>
+      <div class="kr">
+        <div class="k" data-val="64" data-min="0" data-max="127"><div class="nm">Coarse</div></div>
+        <div class="k" data-val="64" data-min="0" data-max="127"><div class="nm">Fine</div></div>
+        <div class="k" data-val="127" data-min="0" data-max="127"><div class="nm">Level</div></div>
+        <div class="k" data-val="20" data-min="0" data-max="63"><div class="nm">Filter Co</div></div>
+        <div class="k" data-val="0" data-min="0" data-max="99"><div class="nm">LFO Spd</div></div>
+      </div>
+    </div>
+    <div class="sec"><h3>Amplitude EG <span class="ln"></span></h3>
+      <div class="eg"><svg viewBox="0 0 400 90" width="100%" height="90">
+        <line x1="0" y1="80" x2="400" y2="80" stroke="#2c313c"/>
+        <polygon points="6,80 6,12 70,18 150,55 230,55 300,55 300,80" fill="#ff8c0028"/>
+        <polyline points="6,80 6,12 70,18 150,55 230,55" fill="none" stroke="#ff8c00" stroke-width="2"/>
+        <polyline points="230,55 300,80" fill="none" stroke="#ffd24d" stroke-width="2" stroke-dasharray="3 3"/>
+        <line x1="230" y1="4" x2="230" y2="84" stroke="#ffff44" stroke-width="1" stroke-dasharray="3 4"/>
+        <circle cx="6" cy="12" r="3" fill="#fff"/><circle cx="150" cy="55" r="3" fill="#fff"/>
+        <circle cx="230" cy="55" r="3" fill="#fff"/>
+        <text x="234" y="13" fill="#ffff44" font-size="9">key off</text>
+        <text x="356" y="76" fill="#8b8f99" font-size="9">время →</text>
+        <text x="3" y="9" fill="#8b8f99" font-size="9">0dB</text>
+      </svg></div>
+      <div class="kr" style="margin-top:6px">
+        <div class="k" data-val="60" data-min="0" data-max="63"><div class="nm">R1 atk</div></div>
+        <div class="k" data-val="20" data-min="0" data-max="63"><div class="nm">R2</div></div>
+        <div class="k" data-val="48" data-min="0" data-max="63"><div class="nm">L2</div></div>
+        <div class="k" data-val="40" data-min="0" data-max="63"><div class="nm">R3</div></div>
+        <div class="k" data-val="48" data-min="0" data-max="63"><div class="nm">L3</div></div>
+        <div class="k" data-val="0" data-min="0" data-max="63"><div class="nm">R4</div></div>
+        <div class="k" data-val="14" data-min="0" data-max="63"><div class="nm">RR1 rel</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- AFM -->
+  <div class="page" id="afm">
+    <div class="sec"><h3>Algorithm 30 · operators <span class="ln"></span></h3>
+      <div class="alg">
+        <div class="ops">
+          <div class="op">6</div><div class="op"></div>
+          <div class="op">5</div><div class="op">2</div>
+          <div class="op">4</div><div class="op c">1</div>
+          <div class="op">3</div><div class="op"></div>
+        </div>
+        <div style="flex:1">
+          <select class="sel"><option>Algorithm 30</option></select>
+          <div class="kr"><div class="k" data-val="7" data-min="0" data-max="7"><div class="nm">Feedback</div></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="oprow"><span class="on">OP1</span><span>OP2</span><span>OP3</span><span>OP4</span><span>OP5</span><span>OP6</span></div>
+    <div class="sec">
+      <div class="kr">
+        <div class="k" data-val="100" data-min="0" data-max="127"><div class="nm">Out Lvl</div></div>
+        <div class="k" data-val="110" data-min="0" data-max="127"><div class="nm">Freq</div><div class="as">Ratio 1.0</div></div>
+        <div class="k" data-val="0" data-min="0" data-max="15"><div class="nm">Detune</div></div>
+        <div class="k" data-val="1" data-min="1" data-max="16"><div class="nm">Wave</div></div>
+        <div class="k" data-val="3" data-min="0" data-max="7"><div class="nm">KeyVel</div></div>
+      </div>
+    </div>
+    <div class="sec"><h3>Operator EG (OP1) <span class="ln"></span></h3>
+      <div class="eg"><svg viewBox="0 0 400 70" width="100%" height="70">
+        <line x1="0" y1="60" x2="400" y2="60" stroke="#2c313c"/>
+        <polyline points="6,60 6,8 60,14 160,40 260,40 320,58" fill="none" stroke="#ff8c00" stroke-width="2"/>
+        <circle cx="6" cy="8" r="3" fill="#fff"/><circle cx="160" cy="40" r="3" fill="#fff"/>
+      </svg></div>
+    </div>
+  </div>
+
+  <!-- FILTER -->
+  <div class="page" id="filter">
+    <div class="sec"><h3>Filters <span class="ln"></span></h3>
+      <div class="frow">
+        <div class="fblock"><div class="ft">Filter 1</div>
+          <div class="tog" style="margin-bottom:6px"><span>Thru</span><span class="on">LPF</span><span>HPF</span></div>
+          <div class="kr"><div class="k" data-val="38" data-min="0" data-max="63"><div class="nm">Cutoff</div></div>
+            <div class="k" data-val="22" data-min="0" data-max="63"><div class="nm">Reso</div></div></div>
+          <div class="eg" style="margin-top:6px"><svg viewBox="0 0 180 50" width="100%" height="50">
+            <line x1="0" y1="42" x2="180" y2="42" stroke="#2c313c"/>
+            <polyline points="4,42 4,8 40,16 90,30 140,30" fill="none" stroke="#35c5d6" stroke-width="2"/>
+          </svg></div>
+        </div>
+        <div class="fblock"><div class="ft">Filter 2</div>
+          <div class="tog" style="margin-bottom:6px"><span class="on">Thru</span><span>LPF</span><span>HPF</span></div>
+          <div class="kr"><div class="k" data-val="63" data-min="0" data-max="63"><div class="nm">Cutoff</div></div>
+            <div class="k" data-val="0" data-min="0" data-max="63"><div class="nm">Reso</div></div></div>
+          <div class="eg" style="margin-top:6px"><svg viewBox="0 0 180 50" width="100%" height="50">
+            <line x1="0" y1="42" x2="180" y2="42" stroke="#2c313c"/>
+            <polyline points="4,30 176,30" fill="none" stroke="#52555e" stroke-width="2"/>
+          </svg></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FX -->
+  <div class="page" id="fx">
+    <div class="sec"><h3>Fx 1 · Reverb / Delay <span class="ln"></span></h3>
+      <select class="sel"><option>01 Reverb Hall</option></select>
+      <div class="kr">
+        <div class="k" data-val="70" data-min="0" data-max="127"><div class="nm">Rev Time</div><div class="as">3.1s</div></div>
+        <div class="k" data-val="40" data-min="0" data-max="127"><div class="nm">Hi Cut</div></div>
+        <div class="k" data-val="20" data-min="0" data-max="127"><div class="nm">Delay</div></div>
+        <div class="k" data-val="90" data-min="0" data-max="127"><div class="nm">Level</div></div>
+      </div>
+    </div>
+    <div class="sec"><h3>Fx 2 · Modulation <span class="ln"></span></h3>
+      <select class="sel"><option>1 Stereo Chorus</option></select>
+      <div class="kr">
+        <div class="k" data-val="30" data-min="0" data-max="127"><div class="nm">Speed</div></div>
+        <div class="k" data-val="60" data-min="0" data-max="127"><div class="nm">Depth</div></div>
+        <div class="k" data-val="80" data-min="0" data-max="127"><div class="nm">Level</div></div>
+      </div>
+      <div style="margin-top:8px"><span style="font-size:10px;color:var(--dim)">Routing</span>
+        <div class="tog" style="margin-left:6px"><span class="on">Serial</span><span>Parallel</span></div></div>
+    </div>
+  </div>
+
+  <div class="note" id="note">Макет всего интерфейса в едином стиле. Вкладки переключаются. Узкая докнутая панель (~420px). Значения и формы условные.</div>
+</div>
+
+<script>
+function drawKnobs(scope){
+  scope.querySelectorAll('.k').forEach(function(k){
+    if(k.dataset.done)return; k.dataset.done=1;
+    var val=+k.dataset.val,min=+k.dataset.min,max=+k.dataset.max;
+    var f=Math.max(0,Math.min(1,(val-min)/(max-min))),deg=270*f;
+    var d=document.createElement('div');d.className='dial';
+    d.style.background='conic-gradient(from 225deg, var(--acc) 0deg '+deg+'deg, var(--track) '+deg+'deg 270deg, transparent 270deg 360deg)';
+    var face=document.createElement('div');face.className='face';
+    var p=document.createElement('div');p.className='ptr';
+    p.style.transform='translate(-50%,-100%) rotate('+(-135+deg)+'deg)';
+    d.appendChild(face);d.appendChild(p);
+    var as=k.querySelector('.as');
+    k.insertBefore(d,as||null);
+    var v=document.createElement('div');v.className='vl';v.textContent=val;
+    k.insertBefore(v,as||null);
+  });
+}
+// mixer strips
+(function(){
+  var acc=['var(--e1)','var(--e2)','var(--e3)','var(--e4)'];
+  var lv=[127,118,0,0],pan=['C','P-7','C','C'],on=[1,1,0,0];
+  var host=document.getElementById('strips');
+  for(var i=0;i<4;i++){
+    var s=document.createElement('div');s.className='strip';
+    var h=Math.round(lv[i]/127*80);
+    s.innerHTML='<div class="h" style="background:'+acc[i]+'">El '+(i+1)+'</div>'+
+      '<div class="fader"><div class="fill" style="height:'+h+'px"></div><div class="cap" style="bottom:'+(h-3)+'px"></div></div>'+
+      '<div style="font-size:10px">'+(on[i]?lv[i]:'<span class="off">0</span>')+'</div>'+
+      '<div style="font-size:9px;color:var(--dim)">Pan '+pan[i]+'</div>'+
+      '<div class="out"><span class="'+(on[i]?'on':'')+'">1</span><span>2</span></div>';
+    host.appendChild(s);
+  }
+})();
+drawKnobs(document);
+document.getElementById('tabs').addEventListener('click',function(e){
+  var t=e.target.closest('span[data-p]'); if(!t)return;
+  document.querySelectorAll('#tabs span').forEach(function(s){s.classList.toggle('on',s===t)});
+  var p=t.dataset.p;
+  document.querySelectorAll('.page').forEach(function(pg){pg.classList.toggle('on',pg.id===p)});
+  drawKnobs(document.getElementById(p));
+});
+</script>
+</body>
+</html>

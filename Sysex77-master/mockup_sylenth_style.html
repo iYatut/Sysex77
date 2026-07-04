@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>SY99 · Sylenth-style</title>
+<style>
+  :root{
+    --led:#3aa0ff; --led2:#7fd0ff; --txt:#cdd6e2; --dim:#6b7585;
+    --metal1:#2a313d; --metal2:#11151c;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;color:var(--txt);
+    font:13px/1.4 "Segoe UI",system-ui,sans-serif;padding:18px;display:flex;justify-content:center;
+    background:radial-gradient(900px 400px at 50% -5%, #1a2230 0%, #070a0f 70%)}
+  .unit{width:600px;border-radius:12px;overflow:hidden;
+    background:linear-gradient(180deg,#1b212b,#0c0f15);
+    border:1px solid #000;box-shadow:0 20px 55px #000c, inset 0 1px 0 #ffffff14, inset 0 0 0 1px #ffffff06}
+  .bar{display:flex;align-items:center;gap:14px;padding:12px 16px;
+    background:linear-gradient(180deg,#28303d,#161b24);border-bottom:1px solid #000;
+    box-shadow:inset 0 1px 0 #ffffff18}
+  .logo{font-weight:800;letter-spacing:3px;font-size:16px;color:#cfe4ff;
+    text-shadow:0 0 12px #3aa0ff66, 0 1px 0 #000}
+  .logo small{color:var(--dim);font-weight:400;letter-spacing:1px;margin-left:8px;font-size:11px;text-shadow:none}
+  .pills{margin-left:auto;display:flex;gap:5px}
+  .pills span{font-size:11px;color:var(--dim);padding:5px 13px;border-radius:6px;cursor:pointer;
+    background:linear-gradient(180deg,#222a35,#141922);border:1px solid #000;box-shadow:inset 0 1px 0 #ffffff10}
+  .pills span.on{color:#cfe9ff;border-color:#1e3a59;
+    background:linear-gradient(180deg,#1c3147,#10202f);box-shadow:inset 0 0 12px #3aa0ff55, inset 0 1px 0 #ffffff10}
+  .body{padding:16px}
+  .els{display:flex;gap:6px;margin-bottom:14px}
+  .els span{flex:1;text-align:center;font-size:11px;padding:6px 0;border-radius:6px;cursor:pointer;
+    color:var(--dim);background:linear-gradient(180deg,#222a35,#141922);border:1px solid #000;box-shadow:inset 0 1px 0 #ffffff10}
+  .els span.on{color:#cfe9ff;background:linear-gradient(180deg,#1c3147,#10202f);box-shadow:inset 0 0 12px #3aa0ff55}
+  .modlabel{font-size:10px;letter-spacing:2px;color:var(--dim);text-transform:uppercase;margin:0 0 8px;
+    text-shadow:0 1px 0 #000}
+  /* recessed LCD screen */
+  .screen{background:linear-gradient(180deg,#04141f,#020a10);border:1px solid #000;border-radius:8px;padding:6px;
+    box-shadow:inset 0 3px 16px #000c, inset 0 0 0 1px #0a2a3e}
+  .screen svg{display:block;width:100%;height:160px}
+  .reads{display:flex;gap:8px;margin-top:12px}
+  .read{flex:1;text-align:center;border-radius:7px;padding:7px 4px;
+    background:linear-gradient(180deg,#04141f,#020a10);border:1px solid #000;
+    box-shadow:inset 0 2px 10px #000a, inset 0 0 0 1px #0a2a3e}
+  .read .l{font-size:9px;letter-spacing:1.5px;color:#3a6f8f;text-transform:uppercase}
+  .read .v{font-size:17px;font-weight:700;margin-top:2px;color:#6fd2ff;
+    text-shadow:0 0 9px #3aa0ffaa;font-variant-numeric:tabular-nums;font-family:"Consolas",monospace}
+  .read .u{font-size:9px;color:#2f586f}
+  .knobs{display:flex;justify-content:space-between;gap:8px;margin-top:18px}
+  .kb{text-align:center;width:96px}
+  .kb .nm{font-size:9.5px;letter-spacing:1.2px;color:var(--dim);text-transform:uppercase;margin-bottom:6px;text-shadow:0 1px 0 #000}
+  .dial{width:84px;height:84px;margin:0 auto;position:relative}
+  .dial .knob{position:absolute;left:18px;top:18px;width:48px;height:48px;border-radius:50%;
+    background:radial-gradient(circle at 38% 30%, #3a4350 0%, #20262f 45%, #0c0f14 100%);
+    border:1px solid #000;box-shadow:0 4px 9px #000a, inset 0 2px 3px #ffffff14, inset 0 -3px 6px #0008}
+  .dial .ind{position:absolute;left:50%;top:7px;width:3px;height:14px;border-radius:2px;
+    background:#dfeaff;box-shadow:0 0 6px #9fd4ff;transform-origin:50% 17px}
+  .dot{position:absolute;width:5px;height:5px;border-radius:50%;background:#13202c;
+    box-shadow:inset 0 0 2px #000}
+  .dot.on{background:var(--led);box-shadow:0 0 7px var(--led),0 0 2px var(--led2)}
+  .kb .vl{font-size:12px;margin-top:8px;color:#9fb4cc;font-variant-numeric:tabular-nums}
+  .foot{display:flex;align-items:center;gap:8px;padding:10px 16px;border-top:1px solid #000;
+    background:linear-gradient(180deg,#161b24,#0c0f15);color:var(--dim);font-size:11px;box-shadow:inset 0 1px 0 #ffffff10}
+  .foot .dotled{width:7px;height:7px;border-radius:50%;background:var(--led);box-shadow:0 0 8px var(--led)}
+</style>
+</head>
+<body>
+<div class="unit">
+  <div class="bar">
+    <span class="logo">SY99<small>Big Voice</small></span>
+    <div class="pills"><span class="on">Amp env</span><span>Pitch env</span><span>Filter env</span><span>LFO</span></div>
+  </div>
+  <div class="body">
+    <div class="els"><span class="on">El 1 · AFM</span><span>El 2 · AWM</span><span style="opacity:.45">El 3</span><span style="opacity:.45">El 4</span></div>
+
+    <p class="modlabel">Amplitude envelope</p>
+    <div class="screen">
+      <svg viewBox="0 0 580 160" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="fill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#3aa0ff" stop-opacity="0.40"/><stop offset="1" stop-color="#3aa0ff" stop-opacity="0.03"/>
+          </linearGradient>
+          <filter id="g" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        </defs>
+        <g stroke="#0a2333" stroke-width="1">
+          <line x1="0" y1="40" x2="580" y2="40"/><line x1="0" y1="80" x2="580" y2="80"/><line x1="0" y1="120" x2="580" y2="120"/>
+          <line x1="145" y1="0" x2="145" y2="150"/><line x1="290" y1="0" x2="290" y2="150"/><line x1="435" y1="0" x2="435" y2="150"/>
+        </g>
+        <polygon points="12,148 12,18 95,26 250,90 360,90 430,90 430,148" fill="url(#fill)"/>
+        <polyline points="12,148 12,18 95,26 250,90 360,90 430,90" fill="none" stroke="#6fd2ff" stroke-width="2.5" filter="url(#g)"/>
+        <polyline points="430,90 520,148" fill="none" stroke="#7fd0ff" stroke-width="2" stroke-dasharray="4 4" opacity="0.8"/>
+        <line x1="430" y1="6" x2="430" y2="150" stroke="#9fd4ff" stroke-width="1" stroke-dasharray="3 5" opacity="0.55"/>
+        <text x="436" y="15" fill="#6fb6e0" font-size="10">key off</text>
+        <text x="6" y="14" fill="#2f586f" font-size="10">0 dB</text>
+        <g fill="#020a10" stroke="#7fd0ff" stroke-width="2">
+          <circle cx="12" cy="18" r="5" filter="url(#g)"/><circle cx="250" cy="90" r="5" filter="url(#g)"/>
+          <circle cx="360" cy="90" r="5" filter="url(#g)"/><circle cx="430" cy="90" r="5" filter="url(#g)"/>
+        </g>
+        <circle cx="165" cy="55" r="6" fill="#eaf6ff" filter="url(#g)"/>
+      </svg>
+    </div>
+
+    <div class="reads">
+      <div class="read"><div class="l">Attack</div><div class="v">04</div><div class="u">R1 · 8 ms</div></div>
+      <div class="read"><div class="l">Decay</div><div class="v">20</div><div class="u">R2 · 1.6 s</div></div>
+      <div class="read"><div class="l">Sustain</div><div class="v">48</div><div class="u">L3 · −22 dB</div></div>
+      <div class="read"><div class="l">Release</div><div class="v">14</div><div class="u">RR1 · 4.2 s</div></div>
+    </div>
+
+    <div class="knobs">
+      <div class="kb" data-val="100" data-min="0" data-max="127"><div class="nm">Level</div></div>
+      <div class="kb" data-val="0" data-min="-7" data-max="7"><div class="nm">Rate Scale</div></div>
+      <div class="kb" data-val="0" data-min="0" data-max="63"><div class="nm">Hold</div></div>
+      <div class="kb" data-val="38" data-min="0" data-max="63"><div class="nm">Cutoff</div></div>
+      <div class="kb" data-val="64" data-min="0" data-max="127"><div class="nm">Pan</div></div>
+    </div>
+  </div>
+  <div class="foot"><span class="dotled"></span> MIDI in · note C3 · playhead live &nbsp;·&nbsp; режим: normal</div>
+</div>
+
+<script>
+var N=19;
+document.querySelectorAll('.kb').forEach(function(k){
+  var val=+k.dataset.val,min=+k.dataset.min,max=+k.dataset.max;
+  var f=Math.max(0,Math.min(1,(val-min)/(max-min)));
+  var lit=Math.round(f*(N-1));
+  var d=document.createElement('div');d.className='dial';
+  var cx=42,cy=42,r=37;
+  for(var i=0;i<N;i++){
+    var t=(-135+270*i/(N-1))*Math.PI/180;
+    var x=cx+r*Math.sin(t), y=cy-r*Math.cos(t);
+    var dot=document.createElement('div');dot.className='dot'+(i<=lit?' on':'');
+    dot.style.left=(x-2.5)+'px';dot.style.top=(y-2.5)+'px';
+    d.appendChild(dot);
+  }
+  var kn=document.createElement('div');kn.className='knob';
+  var ind=document.createElement('div');ind.className='ind';
+  ind.style.transform='rotate('+(-135+270*f)+'deg)';
+  kn.appendChild(ind);d.appendChild(kn);
+  k.appendChild(d);
+  var v=document.createElement('div');v.className='vl';v.textContent=(min<0&&val>0?'+':'')+val;
+  k.appendChild(v);
+});
+</script>
+</body>
+</html>

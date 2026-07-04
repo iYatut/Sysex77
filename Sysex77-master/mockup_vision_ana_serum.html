@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>SYSEX 77 · видение (ANA + Serum)</title>
+<style>
+  :root{
+    --bg:#14161b;--panel:#1b1e25;--raised:#232833;--line:#2c313c;
+    --txt:#e8e6e1;--dim:#7e8694;--track:#333a47;
+    --acc:#ff8c00;--cy:#35c5d6;--blu:#3b82f6;--pur:#9b7be8;--pink:#ec6f9b;--grn:#34d399;--amb:#ffb454;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#0b0c10;color:var(--txt);font:12px/1.35 "Segoe UI",system-ui,sans-serif;padding:14px;display:flex;justify-content:center}
+  .win{width:1180px;background:var(--bg);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .tabs{display:flex;align-items:center;background:#0f1116;border-bottom:1px solid #000;padding:6px 12px;gap:3px}
+  .tabs .t{font-size:12px;color:var(--dim);padding:6px 16px;border-radius:6px;cursor:pointer}
+  .tabs .t.on{background:var(--raised);color:var(--txt)}
+  .tabs .logo{margin-left:auto;font-weight:800;letter-spacing:3px;color:var(--acc);font-size:18px;text-shadow:0 0 14px #ff8c0044}
+  .bar2{display:flex;align-items:center;gap:14px;padding:8px 12px;border-bottom:1px solid var(--line)}
+  .grp{display:flex;flex-direction:column;gap:3px}
+  .grp .cap{font-size:9px;letter-spacing:.5px;color:var(--acc);text-transform:uppercase}
+  .ops{display:flex;gap:4px}.ops span{width:26px;text-align:center;font-size:11px;padding:4px 0;border-radius:5px;background:var(--raised);border:1px solid var(--line);color:var(--dim)}
+  .ops span.on{background:var(--acc);color:#1a1205;border-color:var(--acc)}
+  .name{background:var(--raised);border:1px solid var(--line);border-radius:6px;padding:5px 14px;color:var(--cy);font-weight:600}
+  .sync{background:var(--raised);border:1px solid var(--line);border-radius:6px;padding:6px 0;flex:1;text-align:center;color:var(--dim)}
+  .mode{display:flex;align-items:center;gap:6px;background:var(--raised);border:1px solid var(--line);border-radius:6px;padding:5px 12px}
+
+  /* строка источников модуляции (Serum/ANA) */
+  .modbar{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#0f1116;border-bottom:1px solid var(--line)}
+  .modbar .lbl{font-size:9px;letter-spacing:.6px;text-transform:uppercase;color:var(--dim)}
+  .chip{display:flex;align-items:center;gap:6px;padding:5px 11px;border-radius:18px;border:1px solid var(--line);background:var(--raised);font-size:11px;cursor:grab;user-select:none}
+  .chip i{width:8px;height:8px;border-radius:50%}
+  .modbar .hint{margin-left:auto;font-size:10px;color:var(--dim)}
+
+  .elrow{display:grid;grid-template-columns:22px 150px 1fr 1fr;gap:10px;padding:11px 12px;border-bottom:1px solid var(--line);min-height:218px}
+  .ellabel{writing-mode:vertical-rl;transform:rotate(180deg);font-size:10px;letter-spacing:1px;color:var(--dim);text-align:center;padding:6px 0}
+  .rail{display:flex;flex-direction:column;gap:8px}
+  .rcell{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px;display:flex;flex-direction:column;align-items:center;gap:4px}
+  .rcell .rh{font-size:9px;letter-spacing:.4px;color:var(--dim);text-transform:uppercase;align-self:stretch}
+  .wavemini{height:30px;width:100%;background:#0f1116;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+  .wavemini svg{display:block;width:100%;height:100%}
+
+  .eg{background:#0f1116;border:1px solid var(--line);border-radius:9px;padding:6px 8px;display:flex;flex-direction:column}
+  .eg .eh{display:flex;align-items:center;gap:8px;font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px}
+  .eg .eh b{font-weight:600;color:var(--txt)}
+  .eg .eh .miniknobs{margin-left:auto;display:flex;gap:8px}
+  .egbody{flex:1;display:flex;gap:7px}
+  .egbody .gr{flex:1}.egbody .gr svg{display:block;width:100%;height:100%}
+  .vslider{width:14px;background:var(--track);border-radius:7px;position:relative}
+  .vslider i{position:absolute;left:-2px;width:18px;height:8px;border-radius:3px;background:var(--acc);box-shadow:0 0 7px var(--acc);top:14%}
+
+  .knob{text-align:center}
+  .knob .kn{font-size:8.5px;color:var(--dim);margin-bottom:2px}
+  .knob .kv{font-size:9px;margin-top:1px;font-variant-numeric:tabular-nums}
+  .knob .badge{font-size:8px;padding:1px 6px;border-radius:8px;margin-top:2px;display:inline-block}
+
+  /* макросы */
+  .macros{display:flex;align-items:center;gap:16px;padding:10px 14px;border-bottom:1px solid var(--line);background:#0f1116}
+  .macros .mt{font-size:9px;letter-spacing:.6px;text-transform:uppercase;color:var(--acc)}
+  .macro{text-align:center}
+  .macro .mn{font-size:9px;color:var(--dim);margin-bottom:3px}
+  .macro .tgt{font-size:8px;color:#5e6670;margin-top:2px}
+
+  .kbd{display:flex;height:32px;margin:10px 12px;border:1px solid #000;border-radius:6px;overflow:hidden}
+  .kbd .wk{flex:1;border-right:1px solid #000;background:linear-gradient(#efefe6,#cdcdc2)}
+</style>
+</head>
+<body>
+<div class="win">
+  <div class="tabs">
+    <span class="t">Setting</span><span class="t">Librairie</span><span class="t on">Voice</span><span class="t">Common</span><span class="t">Midi Setting</span>
+    <span class="logo">SYSEX&nbsp;77</span>
+  </div>
+  <div class="bar2">
+    <div class="grp"><span class="cap">Operateurs On-Off</span><div class="ops"><span class="on">1</span><span class="on">2</span><span>3</span><span>4</span></div></div>
+    <div class="grp"><span class="cap">Name</span><div class="name">SC:Angelic</div></div>
+    <div class="sync">Sync from SY99</div>
+    <div class="grp"><span class="cap">Mode</span><div class="mode">2 AWM POLY ▾</div></div>
+  </div>
+
+  <div class="modbar">
+    <span class="lbl">Источники модуляции</span>
+    <span class="chip" style="border-color:#35c5d655"><i style="background:var(--cy)"></i>LFO 1</span>
+    <span class="chip" style="border-color:#3b82f655"><i style="background:var(--blu)"></i>LFO 2</span>
+    <span class="chip" style="border-color:#9b7be855"><i style="background:var(--pur)"></i>Mod Wheel</span>
+    <span class="chip" style="border-color:#ec6f9b55"><i style="background:var(--pink)"></i>AfterTouch</span>
+    <span class="chip" style="border-color:#34d39955"><i style="background:var(--grn)"></i>Breath</span>
+    <span class="hint">↳ перетащи источник на любую ручку — появится кольцо глубины (assign + range → SY99)</span>
+  </div>
+
+  <div id="rows"></div>
+
+  <div class="macros">
+    <span class="mt">Макросы</span>
+    <div class="macro" data-k="mac"><div class="mn">Macro 1</div><div class="tgt">→ Cutoff · Reso</div></div>
+    <div class="macro" data-k="mac"><div class="mn">Macro 2</div><div class="tgt">→ R2 · L2</div></div>
+    <div class="macro" data-k="mac"><div class="mn">Macro 3</div><div class="tgt">→ Pan · Detune</div></div>
+    <div class="macro" data-k="mac"><div class="mn">Macro 4</div><div class="tgt">— свободно —</div></div>
+    <span class="hint" style="margin-left:auto;font-size:10px;color:var(--dim)">фейдер контроллера → макрос → 2–3 параметра</span>
+  </div>
+
+  <div class="kbd" id="kbd"></div>
+</div>
+
+<script>
+function pt(cx,cy,r,t){var a=t*Math.PI/180;return [cx+r*Math.sin(a),cy-r*Math.cos(a)];}
+function arc(cx,cy,r,t1,t2){var p1=pt(cx,cy,r,t1),p2=pt(cx,cy,r,t2);var lg=(t2-t1)>180?1:0;return 'M'+p1[0].toFixed(1)+' '+p1[1].toFixed(1)+' A'+r+' '+r+' 0 '+lg+' 1 '+p2[0].toFixed(1)+' '+p2[1].toFixed(1);}
+// крутилка с Serum-кольцом модуляции
+function modKnob(name,val,mn,mx,modColor,modDepth){
+  var f=Math.max(0,Math.min(1,(val-mn)/(mx-mn)));
+  var tv=-135+270*f;
+  var size=54,c=size/2,rv=15,rm=22,kb=10;
+  var s='<svg viewBox="0 0 '+size+' '+size+'" width="'+size+'" height="'+size+'">';
+  s+='<path d="'+arc(c,c,rv,-135,135)+'" fill="none" stroke="#333a47" stroke-width="3" stroke-linecap="round"/>';
+  s+='<path d="'+arc(c,c,rv,-135,tv)+'" fill="none" stroke="#ff8c00" stroke-width="3" stroke-linecap="round"/>';
+  if(modColor){
+    var te=Math.min(135,tv+270*modDepth);
+    s+='<path d="'+arc(c,c,rm,tv,te)+'" fill="none" stroke="'+modColor+'" stroke-width="2.4" stroke-linecap="round" opacity="0.9"/>';
+    var d=pt(c,c,rm,te);
+    s+='<circle cx="'+d[0].toFixed(1)+'" cy="'+d[1].toFixed(1)+'" r="2.6" fill="'+modColor+'"/>';
+  }
+  var p2=pt(c,c,rv-2,tv),p1=pt(c,c,4,tv);
+  s+='<circle cx="'+c+'" cy="'+c+'" r="'+kb+'" fill="#1a1f27" stroke="#000"/>';
+  s+='<line x1="'+p1[0].toFixed(1)+'" y1="'+p1[1].toFixed(1)+'" x2="'+p2[0].toFixed(1)+'" y2="'+p2[1].toFixed(1)+'" stroke="#e8e6e1" stroke-width="2" stroke-linecap="round"/>';
+  s+='</svg>';
+  var badge = modColor?'<div class="badge" style="background:'+modColor+'22;color:'+modColor+'">'+ (modColor==='var(--pur)'?'Mod Wheel':modColor==='var(--cy)'?'LFO 1':'mod') +'</div>':'';
+  return '<div class="knob"><div class="kn">'+name+'</div>'+s+'<div class="kv">'+val+'</div>'+badge+'</div>';
+}
+function wave(){return '<svg viewBox="0 0 150 30" preserveAspectRatio="none"><polyline points="'+
+  Array.from({length:75},function(_,i){var x=i*2,amp=Math.max(1,12*Math.exp(-i/30)),y=15+amp*Math.sin(i*0.9)*(0.6+0.4*Math.random());return x+','+y.toFixed(1)}).join(' ')+'" fill="none" stroke="#ff8c00" stroke-width="1"/></svg>';}
+function filterEG(){return '<svg viewBox="0 0 460 200" preserveAspectRatio="none"><g stroke="#1c2530" stroke-width="1"><line x1="0" y1="50" x2="460" y2="50"/><line x1="0" y1="100" x2="460" y2="100"/><line x1="0" y1="150" x2="460" y2="150"/><line x1="115" y1="0" x2="115" y2="190"/><line x1="230" y1="0" x2="230" y2="190"/><line x1="345" y1="0" x2="345" y2="190"/></g>'+
+  '<polygon points="14,188 14,155 80,38 320,38 400,155 446,188" fill="#35c5d626"/>'+
+  '<polyline points="14,155 80,38 320,38 400,155" fill="none" stroke="#35c5d6" stroke-width="2.4"/>'+
+  '<g fill="#0f1116" stroke="#fff" stroke-width="2"><circle cx="14" cy="155" r="4.5"/><circle cx="80" cy="38" r="4.5"/><circle cx="320" cy="38" r="4.5"/><circle cx="400" cy="155" r="4.5"/></g></svg>';}
+function volEG(){return '<svg viewBox="0 0 440 200" preserveAspectRatio="none"><g stroke="#1c2530" stroke-width="1"><line x1="0" y1="50" x2="440" y2="50"/><line x1="0" y1="100" x2="440" y2="100"/><line x1="0" y1="150" x2="440" y2="150"/><line x1="110" y1="0" x2="110" y2="190"/><line x1="220" y1="0" x2="220" y2="190"/><line x1="330" y1="0" x2="330" y2="190"/></g>'+
+  '<polygon points="12,192 12,28 95,18 230,115 330,115 380,192" fill="#ff8c0026"/>'+
+  '<polyline points="12,28 95,18 230,115 330,115" fill="none" stroke="#ff8c00" stroke-width="2.6"/>'+
+  '<polyline points="330,115 380,192" fill="none" stroke="#ffd24d" stroke-width="1.8" stroke-dasharray="4 4"/>'+
+  '<line x1="330" y1="6" x2="330" y2="194" stroke="#ffff66" stroke-width="1" stroke-dasharray="3 4" opacity=".5"/>'+
+  '<g fill="#0f1116" stroke="#fff" stroke-width="2"><circle cx="12" cy="28" r="4.5"/><circle cx="95" cy="18" r="4.5"/><circle cx="230" cy="115" r="4.5"/><circle cx="330" cy="115" r="4.5"/></g>'+
+  '<circle cx="150" cy="62" r="6" fill="#eaf6ff"/>'+
+  '<text x="334" y="16" fill="#bdb56a" font-size="9">key off</text></svg>';}
+
+var rows=document.getElementById('rows');
+[['OP1 AWM',0.5,0.18],['OP2 AWM',0.62,0.30]].forEach(function(e,idx){
+  var row=document.createElement('div');row.className='elrow';
+  row.innerHTML='<div class="ellabel">'+e[0]+'</div>'+
+    '<div class="rail">'+
+      '<div class="rcell"><div class="rh">Pitch</div>'+modKnob('C3',0,-12,12,null,0)+'</div>'+
+      '<div class="rcell"><div class="rh">Pan</div>'+modKnob('Pan',32+idx*6,0,63,'var(--cy)',e[2])+'</div>'+
+      '<div class="rcell"><div class="rh">Wave · Alto Sax</div><div class="wavemini">'+wave()+'</div></div>'+
+    '</div>'+
+    '<div class="eg"><div class="eh"><b>Filter</b> EG · LPF'+
+       '<div class="miniknobs">'+modKnob('Cutoff',38,0,63,'var(--pur)',e[1]*0.45)+modKnob('Reso',22,0,63,null,0)+'</div></div>'+
+       '<div class="egbody"><div class="gr">'+filterEG()+'</div></div></div>'+
+    '<div class="eg"><div class="eh"><b>Volume</b> EG · AWM'+
+       '<div class="miniknobs">'+modKnob('Level',114,0,127,'var(--pink)',0.12)+'</div></div>'+
+       '<div class="egbody"><div class="gr">'+volEG()+'</div><div class="vslider"><i></i></div></div></div>';
+  rows.appendChild(row);
+});
+
+document.querySelectorAll('.macro[data-k="mac"]').forEach(function(m){
+  m.insertAdjacentHTML('beforeend','');
+  m.querySelector('.mn').insertAdjacentHTML('afterend', modKnob('',64,0,127,'var(--amb)',0.3));
+});
+
+var kbd=document.getElementById('kbd');for(var i=0;i<52;i++){var w=document.createElement('div');w.className='wk';kbd.appendChild(w);}
+</script>
+</body>
+</html>

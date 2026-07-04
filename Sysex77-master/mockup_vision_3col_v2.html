@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>SYSEX 77 · 3 колонки v2</title>
+<style>
+  :root{
+    --bg:#14161b;--panel:#1b1e25;--raised:#232833;--line:#2c313c;
+    --txt:#e8e6e1;--dim:#7e8694;--track:#333a47;
+    --acc:#ff8c00;--cy:#35c5d6;--blu:#3b82f6;--pur:#9b7be8;--pink:#ec6f9b;--grn:#34d399;--amb:#ffb454;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#0b0c10;color:var(--txt);font:12px/1.35 "Segoe UI",system-ui,sans-serif;padding:10px;display:flex;justify-content:center}
+  .win{width:1320px;background:var(--bg);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .tabs{display:flex;align-items:center;background:#0f1116;border-bottom:1px solid #000;padding:6px 14px;gap:3px}
+  .tabs .t{font-size:12px;color:var(--dim);padding:6px 16px;border-radius:6px}.tabs .t.on{background:var(--raised);color:var(--txt)}
+  .tabs .logo{margin-left:auto;font-weight:800;letter-spacing:3px;color:var(--acc);font-size:18px;text-shadow:0 0 14px #ff8c0044}
+  .bar2{display:flex;align-items:center;gap:14px;padding:7px 14px;border-bottom:1px solid var(--line)}
+  .grp{display:flex;flex-direction:column;gap:3px}.grp .cap{font-size:9px;letter-spacing:.5px;color:var(--acc);text-transform:uppercase}
+  .name{background:var(--raised);border:1px solid var(--line);border-radius:6px;padding:5px 14px;color:var(--cy);font-weight:600}
+  .sync{background:var(--raised);border:1px solid var(--line);border-radius:6px;padding:6px 0;flex:1;text-align:center;color:var(--dim)}
+  .mode{display:flex;align-items:center;gap:6px;background:var(--raised);border:1px solid var(--line);border-radius:6px;padding:5px 12px}
+  .selrow{display:flex;align-items:center;gap:12px;padding:9px 14px;border-bottom:1px solid var(--line)}
+  .lab{font-size:10px;letter-spacing:.6px;text-transform:uppercase;color:var(--dim)}
+  .eb{display:flex;align-items:center;gap:8px;padding:7px 15px;border-radius:8px;background:var(--raised);border:1px solid var(--line);font-size:12px;color:var(--dim)}
+  .eb .d{width:8px;height:8px;border-radius:50%;background:#3a4350}
+  .eb.on{background:#1c3147;border-color:var(--cy);color:#cfeef6}.eb.on .d{background:var(--cy);box-shadow:0 0 7px var(--cy)}
+  .eb.off{opacity:.45}
+  .sep{width:1px;align-self:stretch;background:var(--line);margin:0 2px}
+  .chip{display:flex;align-items:center;gap:6px;padding:6px 11px;border-radius:18px;border:1px solid var(--line);background:var(--raised);font-size:11px}
+  .chip i{width:8px;height:8px;border-radius:50%}
+
+  .main{display:grid;grid-template-columns:150px 1fr 260px;gap:10px;padding:10px 14px;align-items:start}
+  .col{display:flex;flex-direction:column;gap:10px}
+  .colhead{font-size:9px;letter-spacing:.6px;text-transform:uppercase;color:var(--acc);padding:0 2px}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:8px 10px;display:flex;flex-direction:column}
+  .panel h4{margin:0 0 6px;font-size:10px;letter-spacing:.5px;color:var(--dim);text-transform:uppercase;display:flex;align-items:center;gap:8px}.panel h4 b{color:var(--txt);font-weight:600}.panel h4 .pick{margin-left:auto;font-size:10px;color:var(--cy)}
+
+  /* макросы слева */
+  .mac{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px;display:flex;align-items:center;gap:8px}
+  .mac .txt{flex:1;min-width:0}.mac .mn{font-size:10px}.mac .tgt{font-size:8px;color:#5e6670;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  /* центр */
+  .wavebig{height:104px;background:#0f1116;border:1px solid var(--line);border-radius:7px;overflow:hidden}.wavebig svg{display:block;width:100%;height:100%}
+  /* красивый Pitch/Pan/Detune */
+  .ppd{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+  .ppc{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:9px 10px;display:flex;flex-direction:column;align-items:center}
+  .ppc .pt{font-size:10px;letter-spacing:.5px;color:var(--dim);text-transform:uppercase;align-self:flex-start;margin-bottom:6px}
+  .pmrow{display:flex;gap:8px;width:100%;margin-bottom:8px}
+  .pmrow span{flex:1;text-align:center;padding:7px 0;border-radius:6px;background:var(--raised);border:1px solid var(--line);font-size:15px}
+  .ppc .sub{font-size:10px;color:var(--dim);margin-top:2px}
+  .fixed{width:100%;text-align:center;padding:7px 0;border-radius:6px;background:var(--raised);border:1px solid var(--line);font-size:11px;margin-top:8px}
+
+  .egrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .eg{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:8px 10px;display:flex;flex-direction:column}
+  .eg .eh{display:flex;align-items:center;gap:8px;font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}.eg .eh b{font-weight:600;color:var(--txt)}
+  .tog{display:inline-flex;border:1px solid var(--line);border-radius:5px;overflow:hidden}.tog span{padding:3px 8px;font-size:10px;color:var(--dim)}.tog span.on{background:var(--acc);color:#1a1205}
+  .eg .eh .mk{margin-left:auto;display:flex;gap:8px}
+  .egbody{display:flex;gap:8px}.egbody .gr{flex:1;height:236px;background:#0f1116;border:1px solid var(--line);border-radius:7px;overflow:hidden}.egbody .gr svg{display:block;width:100%;height:100%}
+  .vslider{width:14px;background:var(--track);border-radius:7px;position:relative}.vslider i{position:absolute;left:-2px;width:18px;height:8px;border-radius:3px;background:var(--acc);box-shadow:0 0 7px var(--acc);top:14%}
+
+  /* микшер на крутилках справа */
+  .mxpanel{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:10px}
+  .mxgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px 8px}
+  .mk2{text-align:center}
+  .out{display:flex;gap:6px;justify-content:center;margin-top:14px}
+  .out span{font-size:10px;border:1px solid var(--line);border-radius:5px;padding:5px 12px;color:var(--dim)}
+  .out span.on{background:#0f6e56;color:#cfeee2;border-color:#0f6e56}
+  .mxsub{font-size:9px;letter-spacing:.4px;text-transform:uppercase;color:var(--acc);grid-column:1/3;margin-top:4px}
+
+  .knob{text-align:center}.knob .kn{font-size:9px;color:var(--dim);margin-bottom:2px}.knob .kv{font-size:9.5px;margin-top:1px;font-variant-numeric:tabular-nums}.knob .badge{font-size:8px;padding:1px 6px;border-radius:8px;margin-top:2px;display:inline-block}
+  .kbd{display:flex;height:30px;margin:2px 14px 10px;border:1px solid #000;border-radius:6px;overflow:hidden}.kbd .wk{flex:1;border-right:1px solid #000;background:linear-gradient(#efefe6,#cdcdc2)}
+</style>
+</head>
+<body>
+<div class="win">
+  <div class="tabs"><span class="t">Setting</span><span class="t">Librairie</span><span class="t on">Voice</span><span class="t">Common</span><span class="t">Midi Setting</span><span class="logo">SYSEX&nbsp;77</span></div>
+  <div class="bar2"><div class="grp"><span class="cap">Name</span><div class="name">SC:Angelic</div></div><div class="sync">Sync from SY99</div><div class="grp"><span class="cap">Mode</span><div class="mode">2 AWM POLY ▾</div></div></div>
+  <div class="selrow">
+    <span class="lab">Элемент</span>
+    <div class="eb on"><span class="d"></span>El 1 · AWM</div><div class="eb"><span class="d"></span>El 2 · AWM</div>
+    <div class="eb off"><span class="d"></span>El 3</div><div class="eb off"><span class="d"></span>El 4</div>
+    <div class="sep"></div>
+    <span class="lab">Источники</span>
+    <div class="chip" style="border-color:#35c5d655"><i style="background:var(--cy)"></i>LFO 1</div>
+    <div class="chip" style="border-color:#3b82f655"><i style="background:var(--blu)"></i>LFO 2</div>
+    <div class="chip" style="border-color:#9b7be855"><i style="background:var(--pur)"></i>Mod Wheel</div>
+    <div class="chip" style="border-color:#ec6f9b55"><i style="background:var(--pink)"></i>AfterTouch</div>
+    <div class="chip" style="border-color:#34d39955"><i style="background:var(--grn)"></i>Breath</div>
+  </div>
+
+  <div class="main">
+    <div class="col">
+      <div class="colhead">Макросы · 8</div>
+      <div id="macros" style="display:flex;flex-direction:column;gap:8px"></div>
+    </div>
+
+    <div class="col">
+      <div class="panel"><h4><b>Wave</b><span class="pick">11 · Alto Sax ▾</span></h4><div class="wavebig" id="wave"></div></div>
+      <div class="ppd">
+        <div class="ppc"><div class="pt">Pitch C3</div><div class="pmrow"><span>–</span><span>+</span></div><span class="kpitch"></span><div class="sub">0</div><div class="fixed">Fixed</div></div>
+        <div class="ppc"><div class="pt">Pan</div><span class="kpan"></span><div class="sub" style="color:var(--cy)">LFO 1</div><div class="sub">Dyn Pan</div></div>
+        <div class="ppc"><div class="pt">Detune</div><span class="kdet"></span><div class="sub">0</div><div class="sub">Shift 24</div></div>
+      </div>
+      <div class="egrow">
+        <div class="eg"><div class="eh"><b>Filter</b> EG
+          <span class="tog"><span>Thru</span><span class="on">LPF</span><span>HP</span></span>
+          <span class="mk"><span class="kcut"></span><span class="kreso"></span></span></div>
+          <div class="egbody"><div class="gr" id="feg"></div></div></div>
+        <div class="eg"><div class="eh"><b>Volume</b> EG · AWM<span class="mk"><span class="klvl"></span></span></div>
+          <div class="egbody"><div class="gr" id="veg"></div><div class="vslider"><i></i></div></div></div>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="colhead">Микшер El 1 · крутилки</div>
+      <div class="mxpanel">
+        <div class="mxgrid">
+          <div class="mk2 k_level"></div><div class="mk2 k_nshift"></div>
+          <div class="mxsub">Note limit</div>
+          <div class="mk2 k_nlo"></div><div class="mk2 k_nhi"></div>
+          <div class="mxsub">Velocity limit</div>
+          <div class="mk2 k_vlo"></div><div class="mk2 k_vhi"></div>
+          <div class="mxsub">Effect send</div>
+          <div class="mk2 k_fxl"></div><div class="mk2 k_fxv"></div>
+          <div class="mk2 k_fxs"></div>
+          <div class="mk2"><div class="knob"><div class="kn">Output</div><div class="out"><span class="on">1</span><span>2</span></div></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="kbd" id="kbd"></div>
+</div>
+
+<script>
+function pt(cx,cy,r,t){var a=t*Math.PI/180;return [cx+r*Math.sin(a),cy-r*Math.cos(a)];}
+function arc(cx,cy,r,t1,t2){var p1=pt(cx,cy,r,t1),p2=pt(cx,cy,r,t2);var lg=(t2-t1)>180?1:0;return 'M'+p1[0].toFixed(1)+' '+p1[1].toFixed(1)+' A'+r+' '+r+' 0 '+lg+' 1 '+p2[0].toFixed(1)+' '+p2[1].toFixed(1);}
+// frac 0..1; disp — что показать под крутилкой
+function knobF(name,frac,modColor,modDepth,label,size,disp){
+  size=size||56;frac=Math.max(0,Math.min(1,frac));var tv=-135+270*frac;
+  var c=size/2,rv=size*0.28,rm=size*0.41,kb=size*0.19;
+  var s='<svg viewBox="0 0 '+size+' '+size+'" width="'+size+'" height="'+size+'">';
+  s+='<path d="'+arc(c,c,rv,-135,135)+'" fill="none" stroke="#333a47" stroke-width="3" stroke-linecap="round"/>';
+  s+='<path d="'+arc(c,c,rv,-135,tv)+'" fill="none" stroke="#ff8c00" stroke-width="3" stroke-linecap="round"/>';
+  if(modColor){var te=Math.min(135,tv+270*modDepth);s+='<path d="'+arc(c,c,rm,tv,te)+'" fill="none" stroke="'+modColor+'" stroke-width="2.4" stroke-linecap="round"/>';var d=pt(c,c,rm,te);s+='<circle cx="'+d[0].toFixed(1)+'" cy="'+d[1].toFixed(1)+'" r="2.5" fill="'+modColor+'"/>';}
+  var p2=pt(c,c,rv-2,tv),p1=pt(c,c,3,tv);
+  s+='<circle cx="'+c+'" cy="'+c+'" r="'+kb.toFixed(1)+'" fill="#1a1f27" stroke="#000"/>';
+  s+='<line x1="'+p1[0].toFixed(1)+'" y1="'+p1[1].toFixed(1)+'" x2="'+p2[0].toFixed(1)+'" y2="'+p2[1].toFixed(1)+'" stroke="#e8e6e1" stroke-width="2" stroke-linecap="round"/></svg>';
+  var badge=label?'<div class="badge" style="background:'+modColor+'22;color:'+modColor+'">'+label+'</div>':'';
+  return '<div class="knob">'+(name?'<div class="kn">'+name+'</div>':'')+s+'<div class="kv">'+(disp!==undefined?disp:'')+'</div>'+badge+'</div>';
+}
+function vk(name,val,mn,mx,modColor,modDepth,label,size){return knobF(name,(val-mn)/(mx-mn),modColor,modDepth,label,size,(mn<0&&val>0?'+':'')+val);}
+
+document.getElementById('wave').innerHTML='<svg viewBox="0 0 700 104" preserveAspectRatio="none"><polyline points="'+
+  Array.from({length:350},function(_,i){var x=i*2,amp=Math.max(3,44*Math.exp(-i/140)),y=52+amp*Math.sin(i*0.5)*(0.6+0.4*Math.random());return x+','+y.toFixed(1)}).join(' ')+'" fill="none" stroke="#ff8c00" stroke-width="1.1"/></svg>';
+document.getElementById('feg').innerHTML='<svg viewBox="0 0 460 236" preserveAspectRatio="none"><g stroke="#1c2530" stroke-width="1"><line x1="0" y1="59" x2="460" y2="59"/><line x1="0" y1="118" x2="460" y2="118"/><line x1="0" y1="177" x2="460" y2="177"/><line x1="115" y1="0" x2="115" y2="226"/><line x1="230" y1="0" x2="230" y2="226"/><line x1="345" y1="0" x2="345" y2="226"/></g><polygon points="14,224 14,186 92,46 326,46 410,186 446,224" fill="#35c5d626"/><polyline points="14,186 92,46 326,46 410,186" fill="none" stroke="#35c5d6" stroke-width="2.6"/><g fill="#0f1116" stroke="#fff" stroke-width="2.2"><circle cx="14" cy="186" r="5"/><circle cx="92" cy="46" r="5"/><circle cx="326" cy="46" r="5"/><circle cx="410" cy="186" r="5"/></g></svg>';
+document.getElementById('veg').innerHTML='<svg viewBox="0 0 440 236" preserveAspectRatio="none"><g stroke="#1c2530" stroke-width="1"><line x1="0" y1="59" x2="440" y2="59"/><line x1="0" y1="118" x2="440" y2="118"/><line x1="0" y1="177" x2="440" y2="177"/><line x1="110" y1="0" x2="110" y2="226"/><line x1="220" y1="0" x2="220" y2="226"/><line x1="330" y1="0" x2="330" y2="226"/></g><polygon points="12,228 12,30 100,18 230,134 330,134 388,228" fill="#ff8c0026"/><polyline points="12,30 100,18 230,134 330,134" fill="none" stroke="#ff8c00" stroke-width="2.8"/><polyline points="330,134 388,228" fill="none" stroke="#ffd24d" stroke-width="2.2" stroke-dasharray="5 5"/><line x1="330" y1="6" x2="330" y2="232" stroke="#ffff66" stroke-width="1" stroke-dasharray="3 4" opacity=".5"/><g fill="#0f1116" stroke="#fff" stroke-width="2.2"><circle cx="12" cy="30" r="5"/><circle cx="100" cy="18" r="5"/><circle cx="230" cy="134" r="5"/><circle cx="330" cy="134" r="5"/></g><circle cx="165" cy="80" r="8" fill="#eaf6ff"/><text x="334" y="17" fill="#bdb56a" font-size="11">key off</text></svg>';
+
+document.querySelector('.kpitch').innerHTML=vk('',0,-12,12,null,0,'',62);
+document.querySelector('.kpan').innerHTML=vk('',38,0,63,'var(--cy)',0.26,'',66);
+document.querySelector('.kdet').innerHTML=vk('',0,-7,7,null,0,'',62);
+document.querySelector('.kcut').innerHTML=vk('Cutoff',38,0,63,'var(--pur)',0.30,'Mod Wheel',56);
+document.querySelector('.kreso').innerHTML=vk('Reso',22,0,63,null,0,'',56);
+document.querySelector('.klvl').innerHTML=vk('Level',114,0,127,'var(--pink)',0.12,'AT',56);
+
+document.querySelector('.k_level').innerHTML=vk('Level',114,0,127,null,0,'',54);
+document.querySelector('.k_nshift').innerHTML=vk('Note Shift',24,-64,63,null,0,'',54);
+document.querySelector('.k_nlo').innerHTML=knobF('Low',0,null,0,'',54,'C-2');
+document.querySelector('.k_nhi').innerHTML=knobF('High',1,null,0,'',54,'G8');
+document.querySelector('.k_vlo').innerHTML=knobF('Low',0,null,0,'',54,'1');
+document.querySelector('.k_vhi').innerHTML=knobF('High',1,null,0,'',54,'127');
+document.querySelector('.k_fxl').innerHTML=vk('Lvl',110,0,127,null,0,'',54);
+document.querySelector('.k_fxv').innerHTML=vk('Vel',2,-7,7,null,0,'',54);
+document.querySelector('.k_fxs').innerHTML=vk('Scale',0,-7,7,null,0,'',54);
+
+var mt=['Cutoff·Reso','R2·L2','Pan·Detune','LFO1 rate','Filt EG dep','Atk·HT','Reverb','—'],mv=[64,90,40,30,72,18,55,0],h='';
+mt.forEach(function(t,i){h+='<div class="mac">'+vk('',mv[i],0,127,'var(--amb)',0.28,'',40)+'<div class="txt"><div class="mn">M'+(i+1)+'</div><div class="tgt">'+t+'</div></div></div>';});
+document.getElementById('macros').innerHTML=h;
+var kbd=document.getElementById('kbd');for(var i=0;i<60;i++){var w=document.createElement('div');w.className='wk';kbd.appendChild(w);}
+</script>
+</body>
+</html>

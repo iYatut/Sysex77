@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>SY99 · вложенная навигация</title>
+<style>
+  :root{
+    --bg:#14161b;        /* база */
+    --panel:#1b1e25;     /* панель */
+    --raised:#232833;    /* приподнятая */
+    --line:#2c313c;      /* границы */
+    --txt:#e8e6e1;       /* текст */
+    --dim:#7e8694;       /* приглушённый */
+    --track:#333a47;     /* дорожка крутилки */
+    --acc:#ff8c00;       /* акцент (проект) */
+    --acc2:#35c5d6;      /* доп. акцент (график/playhead) */
+    --on:#0f6e56;        /* вкл/активно */
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#0b0c10;color:var(--txt);
+    font:12px/1.35 "Segoe UI",system-ui,sans-serif;padding:16px;display:flex;justify-content:flex-end}
+  .frame{width:400px;background:var(--bg);border:1px solid var(--line);border-radius:11px;overflow:hidden}
+
+  /* ── СТАТИЧНАЯ зона ── */
+  .static-zone{border-bottom:2px solid var(--acc)}
+  .topbar{display:flex;align-items:center;gap:8px;padding:7px 11px;background:#0f1116}
+  .topbar .nm{color:var(--acc);font-weight:600}
+  .topbar .mem{margin-left:auto;font-size:10px;color:var(--dim)}
+  .els{display:flex;gap:4px;padding:6px 11px 2px}
+  .els span{flex:1;text-align:center;font-size:10px;padding:4px 0;border-radius:5px;color:var(--dim);
+    background:var(--raised);border:1px solid var(--line);cursor:pointer}
+  .els span.on{color:#08252a;background:var(--acc2);border-color:var(--acc2)}
+  .stage{margin:6px 11px 9px;background:#0f1116;border:1px solid var(--line);border-radius:8px;padding:4px;position:relative}
+  .stage .tag{position:absolute;top:5px;right:8px;font-size:8.5px;letter-spacing:1px;color:var(--dim);text-transform:uppercase}
+  .stage svg{display:block;width:100%;height:96px}
+
+  /* ── НАВИГАЦИЯ (кнопки) ── */
+  .nav{display:flex;gap:3px;padding:7px 11px;background:#101319;border-top:1px solid #000}
+  .nav span{flex:1;text-align:center;font-size:10.5px;padding:6px 0;border-radius:6px;color:var(--dim);
+    background:var(--raised);border:1px solid var(--line);cursor:pointer}
+  .nav span.on{color:#1a1205;background:var(--acc);border-color:var(--acc)}
+
+  /* ── ДИНАМИЧЕСКАЯ зона ── */
+  .dyn{padding:9px 11px 11px;min-height:150px}
+  .dyn .ph{font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--dim);margin:0 0 9px;
+    display:flex;align-items:center;gap:7px}
+  .dyn .ph .ln{flex:1;height:1px;background:var(--line)}
+  .panel{display:none}.panel.on{display:block}
+
+  /* под-вкладки (вложенность 2-го уровня) */
+  .subtabs{display:flex;gap:3px;margin-bottom:9px}
+  .subtabs span{font-size:10px;padding:4px 11px;border-radius:5px;color:var(--dim);
+    background:var(--raised);border:1px solid var(--line);cursor:pointer}
+  .subtabs span.on{color:var(--acc);border-color:#5a3d12;background:#241a0c}
+  .sub{display:none}.sub.on{display:block}
+
+  /* крутилки */
+  .kr{display:flex;flex-wrap:wrap;gap:7px}
+  .k{width:52px;text-align:center}
+  .k .nmk{font-size:9px;color:var(--dim);height:14px}
+  .dial{width:34px;height:34px;border-radius:50%;margin:2px auto 0;position:relative;background:var(--track)}
+  .dial .face{position:absolute;inset:5px;border-radius:50%;background:var(--raised);border:1px solid #00000060}
+  .dial .ptr{position:absolute;left:50%;top:50%;width:1.6px;height:12px;background:var(--txt);transform-origin:bottom center;border-radius:2px}
+  .k .vl{font-size:9.5px;margin-top:2px;font-variant-numeric:tabular-nums}
+  .tog{display:inline-flex;border:1px solid var(--line);border-radius:5px;overflow:hidden}
+  .tog span{padding:4px 11px;font-size:10px;color:var(--dim);cursor:pointer}
+  .tog span.on{background:var(--acc);color:#1a1205}
+  .strips{display:flex;gap:7px}
+  .strip{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:6px 4px;text-align:center}
+  .strip .h{font-size:10px;font-weight:600;border-radius:4px;color:#08252a;padding:2px 0;margin-bottom:5px}
+  .bar{height:8px;background:var(--track);border-radius:4px;overflow:hidden;margin:5px 2px}
+  .bar i{display:block;height:100%;background:var(--acc)}
+  .sel{background:var(--raised);border:1px solid var(--line);border-radius:5px;color:var(--txt);padding:5px 8px;font-size:11px;width:100%;margin-bottom:8px}
+
+  /* палитра */
+  .palette{display:flex;align-items:center;gap:5px;padding:8px 11px;border-top:1px solid var(--line);background:#0f1116;flex-wrap:wrap}
+  .palette b{font-size:9px;color:var(--dim);font-weight:400;letter-spacing:.5px;margin-right:3px}
+  .sw{display:flex;align-items:center;gap:4px;font-size:8.5px;color:var(--dim)}
+  .sw i{width:14px;height:14px;border-radius:3px;border:1px solid #0006}
+</style>
+</head>
+<body>
+<div class="frame">
+
+  <div class="static-zone">
+    <div class="topbar"><span class="nm">SY99 · Big Voice</span><span class="mem">Int A11 · normal</span></div>
+    <div class="els"><span class="on">El 1</span><span>El 2</span><span style="opacity:.4">El 3</span><span style="opacity:.4">El 4</span></div>
+    <div class="stage">
+      <span class="tag">always on · playhead</span>
+      <svg viewBox="0 0 380 96" preserveAspectRatio="none">
+        <g stroke="#1d2733" stroke-width="1"><line x1="0" y1="32" x2="380" y2="32"/><line x1="0" y1="64" x2="380" y2="64"/></g>
+        <polygon points="8,90 8,12 70,18 180,60 250,60 310,60 310,90" fill="#35c5d622"/>
+        <polyline points="8,90 8,12 70,18 180,60 250,60" fill="none" stroke="#35c5d6" stroke-width="2"/>
+        <polyline points="250,60 310,90" fill="none" stroke="#7fd0ff" stroke-width="1.5" stroke-dasharray="3 3"/>
+        <line x1="250" y1="4" x2="250" y2="92" stroke="#ffff66" stroke-width="1" stroke-dasharray="3 4" opacity=".6"/>
+        <circle cx="8" cy="12" r="3" fill="#fff"/><circle cx="180" cy="60" r="3" fill="#fff"/><circle cx="250" cy="60" r="3" fill="#fff"/>
+        <circle cx="120" cy="40" r="5" fill="#eaf6ff"/>
+      </svg>
+    </div>
+  </div>
+
+  <div class="nav" id="nav">
+    <span data-p="amp" class="on">Amp</span><span data-p="pitch">Pitch</span><span data-p="filter">Filter</span>
+    <span data-p="mixer">Mixer</span><span data-p="fx">Fx</span><span data-p="common">Com</span>
+  </div>
+
+  <div class="dyn">
+    <!-- AMP: с вложенными под-вкладками -->
+    <div class="panel on" id="amp">
+      <p class="ph">Amplitude EG <span class="ln"></span><span id="amp-h" style="color:var(--acc);letter-spacing:0">Rates</span></p>
+      <div class="subtabs" id="amp-sub">
+        <span data-s="rates" class="on">Rates</span><span data-s="levels">Levels</span><span data-s="mode">Mode</span>
+      </div>
+      <div class="sub on" id="rates"><div class="kr">
+        <div class="k" data-v="60" data-mn="0" data-mx="63"><div class="nmk">R1</div></div>
+        <div class="k" data-v="20" data-mn="0" data-mx="63"><div class="nmk">R2</div></div>
+        <div class="k" data-v="40" data-mn="0" data-mx="63"><div class="nmk">R3</div></div>
+        <div class="k" data-v="0" data-mn="0" data-mx="63"><div class="nmk">R4</div></div>
+        <div class="k" data-v="14" data-mn="0" data-mx="63"><div class="nmk">RR1</div></div>
+      </div></div>
+      <div class="sub" id="levels"><div class="kr">
+        <div class="k" data-v="48" data-mn="0" data-mx="63"><div class="nmk">L2</div></div>
+        <div class="k" data-v="48" data-mn="0" data-mx="63"><div class="nmk">L3</div></div>
+        <div class="k" data-v="0" data-mn="-7" data-mx="7"><div class="nmk">Rate Sc</div></div>
+      </div></div>
+      <div class="sub" id="mode"><div style="display:flex;align-items:center;gap:10px">
+        <span style="font-size:10px;color:var(--dim)">EG mode</span>
+        <div class="tog"><span class="on">Normal</span><span>Hold</span></div>
+        <div class="k" data-v="0" data-mn="0" data-mx="63" style="margin-left:6px"><div class="nmk">HT</div></div>
+      </div></div>
+    </div>
+
+    <div class="panel" id="pitch">
+      <p class="ph">Pitch EG <span class="ln"></span></p>
+      <div class="kr">
+        <div class="k" data-v="40" data-mn="0" data-mx="63"><div class="nmk">R1</div></div>
+        <div class="k" data-v="30" data-mn="0" data-mx="63"><div class="nmk">R2</div></div>
+        <div class="k" data-v="32" data-mn="-64" data-mx="63"><div class="nmk">L1</div></div>
+        <div class="k" data-v="0" data-mn="-64" data-mx="63"><div class="nmk">L2</div></div>
+        <div class="k" data-v="2" data-mn="0" data-mx="3"><div class="nmk">Range</div></div>
+      </div>
+    </div>
+
+    <div class="panel" id="filter">
+      <p class="ph">Filter <span class="ln"></span></p>
+      <div class="tog" style="margin-bottom:8px"><span>Thru</span><span class="on">LPF</span><span>HPF</span></div>
+      <div class="kr">
+        <div class="k" data-v="38" data-mn="0" data-mx="63"><div class="nmk">Cutoff</div></div>
+        <div class="k" data-v="22" data-mn="0" data-mx="63"><div class="nmk">Reso</div></div>
+        <div class="k" data-v="0" data-mn="-7" data-mx="7"><div class="nmk">EG Dep</div></div>
+        <div class="k" data-v="0" data-mn="0" data-mx="7"><div class="nmk">Key Flw</div></div>
+      </div>
+    </div>
+
+    <div class="panel" id="mixer">
+      <p class="ph">Mixer <span class="ln"></span></p>
+      <div class="strips" id="strips"></div>
+    </div>
+
+    <div class="panel" id="fx">
+      <p class="ph">Effects <span class="ln"></span></p>
+      <select class="sel"><option>Fx1 · 01 Reverb Hall</option></select>
+      <div class="kr">
+        <div class="k" data-v="70" data-mn="0" data-mx="127"><div class="nmk">Time</div></div>
+        <div class="k" data-v="40" data-mn="0" data-mx="127"><div class="nmk">Hi Cut</div></div>
+        <div class="k" data-v="90" data-mn="0" data-mx="127"><div class="nmk">Level</div></div>
+      </div>
+    </div>
+
+    <div class="panel" id="common">
+      <p class="ph">Common · control <span class="ln"></span></p>
+      <div class="kr">
+        <div class="k" data-v="2" data-mn="0" data-mx="12"><div class="nmk">PB Whl</div></div>
+        <div class="k" data-v="64" data-mn="0" data-mx="127"><div class="nmk">Pitch M</div></div>
+        <div class="k" data-v="0" data-mn="0" data-mx="127"><div class="nmk">Filt M</div></div>
+        <div class="k" data-v="100" data-mn="0" data-mx="127"><div class="nmk">Volume</div></div>
+        <div class="k" data-v="40" data-mn="0" data-mx="127"><div class="nmk">Porta</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="palette">
+    <b>палитра</b>
+    <span class="sw"><i style="background:#14161b"></i>база</span>
+    <span class="sw"><i style="background:#1b1e25"></i>панель</span>
+    <span class="sw"><i style="background:#232833"></i>приподн.</span>
+    <span class="sw"><i style="background:#2c313c"></i>линии</span>
+    <span class="sw"><i style="background:#ff8c00"></i>акцент</span>
+    <span class="sw"><i style="background:#35c5d6"></i>график</span>
+    <span class="sw"><i style="background:#0f6e56"></i>вкл</span>
+    <span class="sw"><i style="background:#e8e6e1"></i>текст</span>
+  </div>
+</div>
+
+<script>
+function knobs(scope){
+  scope.querySelectorAll('.k').forEach(function(k){
+    if(k.dataset.d)return;k.dataset.d=1;
+    var val=+k.dataset.v,mn=+k.dataset.mn,mx=+k.dataset.mx;
+    var f=Math.max(0,Math.min(1,(val-mn)/(mx-mn))),deg=270*f;
+    var d=document.createElement('div');d.className='dial';
+    d.style.background='conic-gradient(from 225deg, var(--acc) 0deg '+deg+'deg, var(--track) '+deg+'deg 270deg, transparent 270deg 360deg)';
+    var fa=document.createElement('div');fa.className='face';
+    var p=document.createElement('div');p.className='ptr';
+    p.style.transform='translate(-50%,-100%) rotate('+(-135+deg)+'deg)';
+    d.appendChild(fa);d.appendChild(p);k.appendChild(d);
+    var v=document.createElement('div');v.className='vl';v.textContent=(mn<0&&val>0?'+':'')+val;k.appendChild(v);
+  });
+}
+(function(){var acc=['#35c5d6','#3b82f6','#9b7be8','#34d399'],lv=[127,118,0,0],on=[1,1,0,0];
+  var h=document.getElementById('strips');
+  for(var i=0;i<4;i++){var s=document.createElement('div');s.className='strip';
+    s.innerHTML='<div class="h" style="background:'+acc[i]+'">El'+(i+1)+'</div><div class="bar"><i style="width:'+Math.round(lv[i]/127*100)+'%"></i></div><div style="font-size:9.5px;color:'+(on[i]?'var(--txt)':'#52555e')+'">'+lv[i]+'</div>';
+    h.appendChild(s);}})();
+knobs(document);
+document.getElementById('nav').addEventListener('click',function(e){
+  var t=e.target.closest('span[data-p]');if(!t)return;
+  document.querySelectorAll('#nav span').forEach(function(s){s.classList.toggle('on',s===t)});
+  document.querySelectorAll('.panel').forEach(function(p){p.classList.toggle('on',p.id===t.dataset.p)});
+  knobs(document.getElementById(t.dataset.p));
+});
+document.getElementById('amp-sub').addEventListener('click',function(e){
+  var t=e.target.closest('span[data-s]');if(!t)return;
+  document.querySelectorAll('#amp-sub span').forEach(function(s){s.classList.toggle('on',s===t)});
+  document.querySelectorAll('#amp .sub').forEach(function(s){s.classList.toggle('on',s.id===t.dataset.s)});
+  document.getElementById('amp-h').textContent=t.textContent;
+  knobs(document.getElementById(t.dataset.s));
+});
+</script>
+</body>
+</html>

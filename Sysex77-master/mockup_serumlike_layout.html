@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>SY99 · Serum-like layout</title>
+<style>
+  :root{
+    --bg:#14161b;--panel:#1b1e25;--raised:#232833;--line:#2c313c;
+    --txt:#e8e6e1;--dim:#7e8694;--track:#333a47;
+    --acc:#ff8c00;--acc2:#35c5d6;--mod:#9b7be8;--on:#0f6e56;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#0b0c10;color:var(--txt);
+    font:12px/1.35 "Segoe UI",system-ui,sans-serif;padding:16px;display:flex;justify-content:flex-end}
+  .frame{width:412px;background:var(--bg);border:1px solid var(--line);border-radius:11px;overflow:hidden}
+  .topbar{display:flex;align-items:center;gap:8px;padding:7px 11px;background:#0f1116}
+  .topbar .nm{color:var(--acc);font-weight:600}
+  .topbar .mem{margin-left:auto;font-size:10px;color:var(--dim)}
+  .els{display:flex;gap:4px;padding:6px 11px 0}
+  .els span{flex:1;text-align:center;font-size:10px;padding:4px 0;border-radius:5px;color:var(--dim);
+    background:var(--raised);border:1px solid var(--line);cursor:pointer}
+  .els span.on{color:#08252a;background:var(--acc2);border-color:var(--acc2)}
+
+  .zone-lbl{font-size:8.5px;letter-spacing:1.4px;text-transform:uppercase;color:#555c69;margin:9px 11px 4px}
+  /* HERO источник */
+  .hero{margin:0 11px;background:#0f1116;border:1px solid var(--line);border-radius:8px;padding:8px;display:flex;gap:10px;align-items:center}
+  .ops{display:grid;grid-template-columns:repeat(2,26px);gap:4px}
+  .ops .op{width:26px;height:22px;border:1px solid var(--line);border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--dim);background:var(--raised)}
+  .ops .op.c{border-color:var(--acc);color:var(--acc);box-shadow:0 0 8px #ff8c0033}
+  .hero .info{flex:1}
+  .hero .info .t{font-size:11px;color:var(--txt)}
+  .hero .info .s{font-size:10px;color:var(--dim);margin-top:2px}
+  .hero .swp{font-size:9px;color:var(--dim);display:inline-flex;border:1px solid var(--line);border-radius:5px;overflow:hidden;margin-top:6px}
+  .hero .swp span{padding:3px 8px;cursor:pointer}
+  .hero .swp span.on{background:var(--acc);color:#1a1205}
+  .wave{flex:1}
+
+  /* MOD строка */
+  .modrow{display:flex;gap:5px;margin:0 11px;overflow-x:auto}
+  .slot{flex:1 0 auto;min-width:74px;background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:5px 7px}
+  .slot .src{font-size:9.5px;color:var(--mod);font-weight:600;display:flex;align-items:center;gap:4px}
+  .slot .src i{width:6px;height:6px;border-radius:50%;background:var(--mod);box-shadow:0 0 6px var(--mod)}
+  .slot .tgt{font-size:9px;color:var(--dim);margin-top:3px}
+  .slot .dep{height:4px;background:var(--track);border-radius:2px;margin-top:5px;overflow:hidden}
+  .slot .dep i{display:block;height:100%;background:var(--mod)}
+  .slot.lfo .src{color:var(--acc2)}.slot.lfo .src i{background:var(--acc2);box-shadow:0 0 6px var(--acc2)}
+  .slot.lfo .dep i{background:var(--acc2)}
+
+  .nav{display:flex;gap:3px;padding:9px 11px 7px;margin-top:10px;background:#101319;border-top:1px solid #000}
+  .nav span{flex:1;text-align:center;font-size:10.5px;padding:6px 0;border-radius:6px;color:var(--dim);
+    background:var(--raised);border:1px solid var(--line);cursor:pointer}
+  .nav span.on{color:#1a1205;background:var(--acc);border-color:var(--acc)}
+  .dyn{padding:9px 11px 6px;min-height:128px}
+  .dyn .ph{font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--dim);margin:0 0 8px;display:flex;gap:7px;align-items:center}
+  .dyn .ph .ln{flex:1;height:1px;background:var(--line)}
+  .panel{display:none}.panel.on{display:block}
+  .eg{background:#0f1116;border:1px solid var(--line);border-radius:7px;padding:4px}
+  .eg svg{display:block;width:100%;height:74px}
+  .subtabs{display:flex;gap:3px;margin:7px 0 0}
+  .subtabs span{font-size:10px;padding:4px 10px;border-radius:5px;color:var(--dim);background:var(--raised);border:1px solid var(--line);cursor:pointer}
+  .subtabs span.on{color:var(--acc);border-color:#5a3d12;background:#241a0c}
+  .kr{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
+  .k{width:50px;text-align:center}
+  .k .nmk{font-size:9px;color:var(--dim);height:13px}
+  .dial{width:32px;height:32px;border-radius:50%;margin:2px auto 0;position:relative;background:var(--track)}
+  .dial .face{position:absolute;inset:5px;border-radius:50%;background:var(--raised);border:1px solid #00000060}
+  .dial .ptr{position:absolute;left:50%;top:50%;width:1.5px;height:11px;background:var(--txt);transform-origin:bottom center;border-radius:2px}
+  .k .vl{font-size:9px;margin-top:2px}
+  .tog{display:inline-flex;border:1px solid var(--line);border-radius:5px;overflow:hidden}
+  .tog span{padding:4px 10px;font-size:10px;color:var(--dim);cursor:pointer}.tog span.on{background:var(--acc);color:#1a1205}
+  /* мини-клавиатура */
+  .kbd{display:flex;height:30px;margin:8px 11px 11px;border:1px solid #000;border-radius:6px;overflow:hidden;background:#1a1a1a}
+  .kbd .wk{flex:1;border-right:1px solid #000;background:linear-gradient(#f2f2ea,#cfcfc4)}
+  .kbd .zone{position:relative}
+  .kbd .zwrap{position:relative;flex:1;display:flex}
+  .kbd .zband{position:absolute;top:0;bottom:0;background:#35c5d633;border-left:2px solid #35c5d6;border-right:2px solid #35c5d6}
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="topbar"><span class="nm">SY99 · Big Voice</span><span class="mem">Int A11 · 1AFM+1AWM</span></div>
+  <div class="els"><span class="on">El 1 · AFM</span><span>El 2 · AWM</span><span style="opacity:.4">El 3</span><span style="opacity:.4">El 4</span></div>
+
+  <div class="zone-lbl">источник · всегда открыт</div>
+  <div class="hero">
+    <div class="ops">
+      <div class="op">6</div><div class="op"></div>
+      <div class="op">5</div><div class="op">2</div>
+      <div class="op">4</div><div class="op c">1</div>
+      <div class="op">3</div><div class="op"></div>
+    </div>
+    <div class="info">
+      <div class="t">AFM · Algorithm 30</div>
+      <div class="s">6-op · carrier OP1 · feedback 7</div>
+      <div class="swp"><span class="on">Algo</span><span>Wave</span><span>Scope</span></div>
+    </div>
+  </div>
+
+  <div class="zone-lbl">модуляция · всегда открыта</div>
+  <div class="modrow">
+    <div class="slot lfo"><div class="src"><i></i>LFO 1</div><div class="tgt">→ Filter</div><div class="dep"><i style="width:55%"></i></div></div>
+    <div class="slot lfo"><div class="src"><i></i>LFO 2</div><div class="tgt">→ Pitch</div><div class="dep"><i style="width:25%"></i></div></div>
+    <div class="slot"><div class="src"><i></i>Mod Whl</div><div class="tgt">→ Pitch</div><div class="dep"><i style="width:50%"></i></div></div>
+    <div class="slot"><div class="src"><i></i>After T</div><div class="tgt">→ Amp</div><div class="dep"><i style="width:0%"></i></div></div>
+    <div class="slot"><div class="src"><i></i>Breath</div><div class="tgt">→ EG Bias</div><div class="dep"><i style="width:0%"></i></div></div>
+  </div>
+
+  <div class="nav" id="nav">
+    <span data-p="env" class="on">Env</span><span data-p="filter">Filter</span><span data-p="lfo">LFO</span>
+    <span data-p="fx">Fx</span><span data-p="com">Com</span>
+  </div>
+  <div class="dyn">
+    <div class="panel on" id="env">
+      <p class="ph">Amplitude EG <span class="ln"></span><span id="eh" style="color:var(--acc)">Rates</span></p>
+      <div class="eg"><svg viewBox="0 0 380 74" preserveAspectRatio="none">
+        <line x1="0" y1="64" x2="380" y2="64" stroke="#1d2733"/>
+        <polygon points="8,64 8,10 60,15 175,44 245,44 300,44 300,64" fill="#ff8c0022"/>
+        <polyline points="8,64 8,10 60,15 175,44 245,44" fill="none" stroke="#ff8c00" stroke-width="2"/>
+        <polyline points="245,44 300,64" fill="none" stroke="#ffd24d" stroke-width="1.5" stroke-dasharray="3 3"/>
+        <line x1="245" y1="3" x2="245" y2="68" stroke="#ffff66" stroke-width="1" stroke-dasharray="3 4" opacity=".6"/>
+        <circle cx="8" cy="10" r="3" fill="#fff"/><circle cx="175" cy="44" r="3" fill="#fff"/><circle cx="245" cy="44" r="3" fill="#fff"/>
+      </svg></div>
+      <div class="subtabs" id="esub"><span data-s="r" class="on">Rates</span><span data-s="l">Levels</span><span data-s="m">Mode</span></div>
+      <div class="ssub on" id="r"><div class="kr">
+        <div class="k" data-v="60" data-mn="0" data-mx="63"><div class="nmk">R1</div></div>
+        <div class="k" data-v="20" data-mn="0" data-mx="63"><div class="nmk">R2</div></div>
+        <div class="k" data-v="40" data-mn="0" data-mx="63"><div class="nmk">R3</div></div>
+        <div class="k" data-v="0" data-mn="0" data-mx="63"><div class="nmk">R4</div></div>
+        <div class="k" data-v="14" data-mn="0" data-mx="63"><div class="nmk">RR1</div></div></div></div>
+      <div class="ssub" id="l"><div class="kr">
+        <div class="k" data-v="48" data-mn="0" data-mx="63"><div class="nmk">L2</div></div>
+        <div class="k" data-v="48" data-mn="0" data-mx="63"><div class="nmk">L3</div></div>
+        <div class="k" data-v="0" data-mn="-7" data-mx="7"><div class="nmk">RateSc</div></div></div></div>
+      <div class="ssub" id="m"><div style="display:flex;align-items:center;gap:9px;margin-top:8px">
+        <span style="font-size:10px;color:var(--dim)">Mode</span><div class="tog"><span class="on">Normal</span><span>Hold</span></div>
+        <div class="k" data-v="0" data-mn="0" data-mx="63"><div class="nmk">HT</div></div></div></div>
+    </div>
+    <div class="panel" id="filter">
+      <p class="ph">Filter <span class="ln"></span></p>
+      <div class="eg"><svg viewBox="0 0 380 74" preserveAspectRatio="none">
+        <line x1="0" y1="64" x2="380" y2="64" stroke="#1d2733"/>
+        <polyline points="8,40 150,40 210,12 240,40 380,58" fill="none" stroke="#35c5d6" stroke-width="2"/>
+        <text x="300" y="20" fill="#3a6f8f" font-size="9">freq response</text>
+      </svg></div>
+      <div class="tog" style="margin-top:8px"><span>Thru</span><span class="on">LPF</span><span>HPF</span></div>
+      <div class="kr">
+        <div class="k" data-v="38" data-mn="0" data-mx="63"><div class="nmk">Cutoff</div></div>
+        <div class="k" data-v="22" data-mn="0" data-mx="63"><div class="nmk">Reso</div></div></div>
+    </div>
+    <div class="panel" id="lfo">
+      <p class="ph">LFO <span class="ln"></span></p>
+      <div class="kr">
+        <div class="k" data-v="30" data-mn="0" data-mx="99"><div class="nmk">Speed</div></div>
+        <div class="k" data-v="0" data-mn="0" data-mx="99"><div class="nmk">Delay</div></div>
+        <div class="k" data-v="64" data-mn="0" data-mx="127"><div class="nmk">Pitch D</div></div>
+        <div class="k" data-v="0" data-mn="0" data-mx="127"><div class="nmk">Amp D</div></div>
+        <div class="k" data-v="0" data-mn="0" data-mx="127"><div class="nmk">Filt D</div></div></div>
+    </div>
+    <div class="panel" id="fx">
+      <p class="ph">Effects <span class="ln"></span></p>
+      <div class="kr">
+        <div class="k" data-v="70" data-mn="0" data-mx="127"><div class="nmk">Rev T</div></div>
+        <div class="k" data-v="40" data-mn="0" data-mx="127"><div class="nmk">HiCut</div></div>
+        <div class="k" data-v="90" data-mn="0" data-mx="127"><div class="nmk">Level</div></div></div>
+    </div>
+    <div class="panel" id="com">
+      <p class="ph">Common <span class="ln"></span></p>
+      <div class="kr">
+        <div class="k" data-v="2" data-mn="0" data-mx="12"><div class="nmk">PB Whl</div></div>
+        <div class="k" data-v="100" data-mn="0" data-mx="127"><div class="nmk">Volume</div></div>
+        <div class="k" data-v="40" data-mn="0" data-mx="127"><div class="nmk">Porta</div></div></div>
+    </div>
+  </div>
+
+  <div class="zone-lbl" style="margin-bottom:0">зоны элементов · всегда открыты</div>
+  <div class="kbd">
+    <div class="zwrap">
+      <div style="display:flex;flex:1">
+        <div class="wk" style="flex:1"></div><div class="wk" style="flex:1"></div><div class="wk" style="flex:1"></div>
+        <div class="wk" style="flex:1"></div><div class="wk" style="flex:1"></div><div class="wk" style="flex:1"></div>
+        <div class="wk" style="flex:1"></div><div class="wk" style="flex:1"></div><div class="wk" style="flex:1"></div>
+        <div class="wk" style="flex:1"></div>
+      </div>
+      <div class="zband" style="left:0%;right:0%;border-color:#35c5d6;background:#35c5d622"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+function knobs(s){s.querySelectorAll('.k').forEach(function(k){
+  if(k.dataset.d)return;k.dataset.d=1;
+  var v=+k.dataset.v,mn=+k.dataset.mn,mx=+k.dataset.mx;
+  var f=Math.max(0,Math.min(1,(v-mn)/(mx-mn))),deg=270*f;
+  var d=document.createElement('div');d.className='dial';
+  d.style.background='conic-gradient(from 225deg, var(--acc) 0deg '+deg+'deg, var(--track) '+deg+'deg 270deg, transparent 270deg 360deg)';
+  var fa=document.createElement('div');fa.className='face';var p=document.createElement('div');p.className='ptr';
+  p.style.transform='translate(-50%,-100%) rotate('+(-135+deg)+'deg)';
+  d.appendChild(fa);d.appendChild(p);k.appendChild(d);
+  var o=document.createElement('div');o.className='vl';o.textContent=(mn<0&&v>0?'+':'')+v;k.appendChild(o);});}
+knobs(document);
+document.getElementById('nav').addEventListener('click',function(e){var t=e.target.closest('span[data-p]');if(!t)return;
+  document.querySelectorAll('#nav span').forEach(function(s){s.classList.toggle('on',s===t)});
+  document.querySelectorAll('.panel').forEach(function(p){p.classList.toggle('on',p.id===t.dataset.p)});
+  knobs(document.getElementById(t.dataset.p));});
+document.getElementById('esub').addEventListener('click',function(e){var t=e.target.closest('span[data-s]');if(!t)return;
+  document.querySelectorAll('#esub span').forEach(function(s){s.classList.toggle('on',s===t)});
+  document.querySelectorAll('.ssub').forEach(function(s){s.classList.toggle('on',s.id===t.dataset.s)});
+  document.getElementById('eh').textContent=t.textContent;knobs(document.getElementById(t.dataset.s));});
+</script>
+</body>
+</html>

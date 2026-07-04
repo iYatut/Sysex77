@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>SY99 · Common — компактный</title>
+<style>
+  :root{
+    --bg:#13151a; --panel:#1b1e25; --panel2:#21252e; --line:#2c313c;
+    --txt:#e8e6e1; --dim:#8b8f99; --track:#333845; --acc:#ff8c00;
+    --e1:#35c5d6; --e2:#3b82f6; --e3:#9b7be8; --e4:#34d399;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#0c0d11;color:var(--txt);
+    font:12px/1.35 "Segoe UI",system-ui,sans-serif;padding:14px;
+    display:flex;justify-content:flex-end}
+  /* узкая докнутая панель */
+  .dock{width:380px;background:var(--bg);border:1px solid var(--line);
+    border-radius:10px;overflow:hidden}
+  .head{display:flex;align-items:center;gap:8px;background:#0f1116;
+    padding:6px 10px;border-bottom:1px solid var(--line)}
+  .head .ttl{color:var(--acc);font-weight:600;font-size:12px}
+  .head .tabs{margin-left:auto;display:flex;gap:2px}
+  .head .tabs span{font-size:10px;color:var(--dim);padding:3px 7px;border-radius:4px;cursor:pointer}
+  .head .tabs span.on{background:var(--acc);color:#1a1205}
+  .sec{padding:8px 10px;border-bottom:1px solid var(--line)}
+  .sec h3{margin:0 0 7px;font-size:10px;font-weight:600;color:var(--acc);
+    text-transform:uppercase;letter-spacing:.5px;display:flex;align-items:center;gap:6px}
+  .sec h3 .ln{flex:1;height:1px;background:var(--line)}
+  .sel{background:var(--panel2);border:1px solid var(--line);border-radius:5px;
+    color:var(--txt);padding:4px 7px;font-size:11px;width:100%;margin-bottom:8px}
+  /* ряд мелких крутилок */
+  .kr{display:flex;flex-wrap:wrap;gap:6px}
+  .k{width:54px;text-align:center}
+  .k .nm{font-size:9px;color:var(--dim);height:20px;display:flex;align-items:flex-end;
+    justify-content:center;line-height:1.1}
+  .dial{width:34px;height:34px;border-radius:50%;margin:2px auto 0;position:relative;background:var(--track)}
+  .dial .face{position:absolute;inset:5px;border-radius:50%;background:var(--panel2);border:1px solid #00000060}
+  .dial .ptr{position:absolute;left:50%;top:50%;width:1.6px;height:12px;background:var(--txt);
+    transform-origin:bottom center;transform:translate(-50%,-100%) rotate(0deg);border-radius:2px}
+  .k .vl{font-size:9.5px;margin-top:2px;font-variant-numeric:tabular-nums}
+  .k .as{font-size:8px;color:var(--dim);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tog{display:inline-flex;border:1px solid var(--line);border-radius:5px;overflow:hidden}
+  .tog span{padding:3px 8px;font-size:10px;color:var(--dim);cursor:pointer}
+  .tog span.on{background:var(--acc);color:#1a1205}
+  .pm{display:flex;align-items:center;gap:10px}
+  .pm .lab{font-size:10px;color:var(--dim)}
+  /* матрица элементов */
+  table.mx{width:100%;border-collapse:collapse;font-size:10px}
+  table.mx th,table.mx td{padding:3px 4px;text-align:center;border-bottom:1px solid #23262e}
+  table.mx th.p,table.mx td.p{text-align:left;color:var(--dim);font-weight:400;white-space:nowrap}
+  table.mx thead th{font-size:10px;font-weight:600;color:#0f1116;border-radius:4px}
+  table.mx td{font-variant-numeric:tabular-nums}
+  .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:3px;vertical-align:middle}
+  .off{color:#52555e}
+  .note{color:var(--dim);font-size:10px;padding:7px 10px}
+</style>
+</head>
+<body>
+<div class="dock">
+  <div class="head">
+    <span class="ttl">Common</span>
+    <div class="tabs">
+      <span>Easy</span><span class="on">Com</span><span>Mix</span><span>Fx1</span><span>Fx2</span>
+    </div>
+  </div>
+
+  <div class="sec">
+    <select class="sel"><option>Voice Mode · 1AFM + 1AWM poly</option></select>
+    <div class="kr">
+      <div class="k" data-val="100" data-min="0" data-max="127"><div class="nm">Total Lvl</div></div>
+      <div class="k" data-val="2" data-min="0" data-max="7"><div class="nm">Rnd Pitch</div></div>
+      <div class="k" data-val="0" data-min="0" data-max="65"><div class="nm">Microtune</div></div>
+      <div class="k" data-val="40" data-min="0" data-max="127"><div class="nm">Porta T</div></div>
+      <div class="pm" style="margin-left:2px">
+        <div><div class="lab" style="margin-bottom:3px">Porta</div>
+          <div class="tog"><span class="on">Full</span><span>Fing</span></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h3>Control · depth + assign <span class="ln"></span></h3>
+    <div class="kr">
+      <div class="k" data-val="2"  data-min="0" data-max="12"><div class="nm">PB Whl</div><div class="as">r2</div></div>
+      <div class="k" data-val="0"  data-min="0" data-max="12"><div class="nm">AT PB</div><div class="as">r0</div></div>
+      <div class="k" data-val="64" data-min="0" data-max="127"><div class="nm">Pitch M</div><div class="as">MW</div></div>
+      <div class="k" data-val="0"  data-min="0" data-max="127"><div class="nm">Amp M</div><div class="as">—</div></div>
+      <div class="k" data-val="0"  data-min="0" data-max="127"><div class="nm">Filt M</div><div class="as">MW</div></div>
+      <div class="k" data-val="64" data-min="0" data-max="127"><div class="nm">Pan LFO</div><div class="as">—</div></div>
+      <div class="k" data-val="0"  data-min="0" data-max="127"><div class="nm">Pan Bias</div><div class="as">Pan</div></div>
+      <div class="k" data-val="0"  data-min="0" data-max="127"><div class="nm">EG Bias</div><div class="as">Brth</div></div>
+      <div class="k" data-val="0"  data-min="0" data-max="127"><div class="nm">Cutoff</div><div class="as">—</div></div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h3>Elements <span class="ln"></span></h3>
+    <table class="mx">
+      <thead><tr>
+        <th class="p"></th>
+        <th style="background:var(--e1)"><span class="dot" style="background:#0a3a40"></span>El1</th>
+        <th style="background:var(--e2)">El2</th>
+        <th style="background:var(--e3)">El3</th>
+        <th style="background:var(--e4)">El4</th>
+      </tr></thead>
+      <tbody>
+        <tr><td class="p">Level</td><td>127</td><td>118</td><td class="off">0</td><td class="off">0</td></tr>
+        <tr><td class="p">Detune</td><td>0</td><td>−3</td><td class="off">0</td><td class="off">0</td></tr>
+        <tr><td class="p">Note Shift</td><td>0</td><td>0</td><td class="off">0</td><td class="off">0</td></tr>
+        <tr><td class="p">Dyn Pan</td><td>Cent</td><td>P-7</td><td class="off">Cent</td><td class="off">Cent</td></tr>
+        <tr><td class="p">Note Lo</td><td>C-2</td><td>C-2</td><td class="off">C-2</td><td class="off">C-2</td></tr>
+        <tr><td class="p">Note Hi</td><td>G8</td><td>G8</td><td class="off">G8</td><td class="off">G8</td></tr>
+        <tr><td class="p">Vel Lo</td><td>1</td><td>1</td><td class="off">1</td><td class="off">1</td></tr>
+        <tr><td class="p">Vel Hi</td><td>127</td><td>127</td><td class="off">127</td><td class="off">127</td></tr>
+        <tr><td class="p">Output</td><td>1</td><td>1</td><td class="off">—</td><td class="off">—</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="note">Компактная докнутая панель (~380px). Крутилки — Common/Control;
+  параметры элементов — плотной матрицей. Серым — выключенные элементы. Значения условные.</div>
+</div>
+
+<script>
+document.querySelectorAll('.k').forEach(function(k){
+  var val=+k.dataset.val,min=+k.dataset.min,max=+k.dataset.max;
+  var f=Math.max(0,Math.min(1,(val-min)/(max-min))),deg=270*f;
+  var d=document.createElement('div');d.className='dial';
+  d.style.background='conic-gradient(from 225deg, var(--acc) 0deg '+deg+'deg, var(--track) '+deg+'deg 270deg, transparent 270deg 360deg)';
+  var face=document.createElement('div');face.className='face';
+  var p=document.createElement('div');p.className='ptr';
+  p.style.transform='translate(-50%,-100%) rotate('+(-135+deg)+'deg)';
+  d.appendChild(face);d.appendChild(p);
+  var as=k.querySelector('.as');
+  k.insertBefore(d, as||null);
+  var v=document.createElement('div');v.className='vl';v.textContent=val;
+  k.insertBefore(v, as||null);
+});
+</script>
+</body>
+</html>

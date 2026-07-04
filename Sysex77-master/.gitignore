@@ -1,0 +1,13 @@
+# Сборочные артефакты VS/JUCE — не версионируем (это те самые ~1 ГБ)
+Builds/*/x64/
+Builds/*/*.user
+*.obj
+*.exe
+*.pdb
+*.ilk
+*.iobj
+*.ipdb
+*.idb
+*.tlog
+*.lastbuildstate
+.vs/

@@ -1,0 +1,90 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python:*)",
+      "Bash(python3:*)",
+      "Bash(git:*)",
+      "Bash(ls:*)",
+      "Bash(cat:*)",
+      "Bash(echo:*)",
+      "Bash(printf:*)",
+      "Bash(dir:*)",
+      "Edit(.claude/active_spec.txt)",
+      "Write(.claude/active_spec.txt)",
+      "Edit(SESSION_LOG.md)",
+      "Write(SESSION_LOG.md)",
+      "Bash(Get-ChildItem:*)",
+      "Bash(Get-Content:*)",
+      "Bash(Select-String:*)",
+      "Bash(Test-Path:*)",
+      "Bash(Measure-Object:*)",
+      "Bash(Select-Object:*)",
+      "Bash(pytest:*)",
+      "Bash(Copy-Item:*)",
+      "Bash(mkdir:*)",
+      "Bash(type:*)",
+      "Bash(findstr:*)",
+      "WebSearch",
+      "Write(data/**)",
+      "Write(*.md)",
+      "Edit(*.md)",
+      "PowerShell(git -C c:\\\\projects\\\\polygon add .claude/settings.json)",
+      "PowerShell(git -C c:\\\\projects\\\\polygon commit -m \"chore: ����ਠ������ settings.json ��⥬�� ࠧ�襭��, ��� ����ࠧ����� �ࠢ���\")"
+    ],
+    "deny": [
+      "Edit(**/migrations/**)",
+      "Write(**/migrations/**)",
+      "Edit(**/.env)",
+      "Edit(**/.env.*)",
+      "Write(**/.env)",
+      "Write(**/.env.*)",
+      "Edit(**/*.pem)",
+      "Edit(**/*.key)",
+      "Write(**/*.pem)",
+      "Write(**/*.key)",
+      "Edit(**/secrets/**)",
+      "Write(**/secrets/**)",
+      "Read(**/.env)",
+      "Read(**/.env.*)",
+      "Read(**/*.pem)",
+      "Read(**/*.key)"
+    ],
+    "defaultMode": "bypassPermissions",
+    "additionalDirectories": [
+      "C:\\Users\\user\\Desktop\\TyTuT_app"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python .claude/hooks/check_files_to_touch.py"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python .claude/hooks/protect_bash.py"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python .claude/hooks/run_gate.py"
+          }
+        ]
+      }
+    ]
+  }
+}

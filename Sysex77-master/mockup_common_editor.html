@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>SY99 · Common Editor — макет</title>
+<style>
+  :root{
+    --bg:#13151a; --panel:#1b1e25; --panel2:#21252e; --line:#2c313c;
+    --txt:#e8e6e1; --dim:#8b8f99; --track:#333845;
+    --acc:#ff8c00;            /* основной — оранжевый (тема проекта) */
+    --e1:#35c5d6; --e2:#3b82f6; --e3:#9b7be8; --e4:#34d399; /* El.1-4 */
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);
+    font:13px/1.4 "Segoe UI",system-ui,sans-serif;padding:14px}
+  .app{max-width:1180px;margin:0 auto;background:var(--bg);
+    border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  /* tabs */
+  .tabs{display:flex;align-items:center;gap:2px;background:#0f1116;
+    padding:7px 10px;border-bottom:1px solid var(--line)}
+  .tab{padding:6px 16px;border-radius:6px;color:var(--dim);cursor:pointer;font-weight:500}
+  .tab.on{background:var(--acc);color:#1a1205}
+  .tab.det{margin-left:auto;color:var(--dim);background:var(--panel2)}
+  .brand{color:var(--acc);font-weight:600;margin-right:14px;letter-spacing:.3px}
+  /* body grid */
+  .body{display:grid;grid-template-columns:1.15fr 1.6fr;gap:12px;padding:12px}
+  .col{display:flex;flex-direction:column;gap:12px}
+  .grp{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+  .grp>h3{margin:0 0 10px;font-size:12px;font-weight:600;color:var(--acc);
+    text-transform:uppercase;letter-spacing:.6px}
+  .row{display:flex;flex-wrap:wrap;gap:14px}
+  .knobs{display:flex;flex-wrap:wrap;gap:12px}
+  /* knob */
+  .k{width:62px;text-align:center}
+  .k .name{font-size:10.5px;color:var(--dim);margin-bottom:4px;height:24px;
+    display:flex;align-items:flex-end;justify-content:center}
+  .dial{width:50px;height:50px;border-radius:50%;margin:0 auto;position:relative;
+    background:var(--track)}
+  .dial .face{position:absolute;inset:7px;border-radius:50%;background:var(--panel2);
+    border:1px solid #00000060}
+  .dial .ptr{position:absolute;left:50%;top:50%;width:2px;height:17px;
+    background:var(--txt);transform-origin:bottom center;
+    transform:translate(-50%,-100%) rotate(0deg);border-radius:2px}
+  .k .val{font-size:11px;color:var(--txt);margin-top:4px;font-variant-numeric:tabular-nums}
+  /* assign dropdown look */
+  .assign{font-size:10px;color:var(--dim);background:var(--panel2);
+    border:1px solid var(--line);border-radius:5px;padding:2px 6px;margin-top:4px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:74px}
+  /* select / toggle */
+  .sel{background:var(--panel2);border:1px solid var(--line);border-radius:6px;
+    color:var(--txt);padding:6px 10px;font-size:12px;width:100%}
+  .tog{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+  .tog span{padding:4px 10px;font-size:11px;color:var(--dim);cursor:pointer}
+  .tog span.on{background:var(--acc);color:#1a1205}
+  .ctl{display:flex;flex-direction:column;align-items:center;gap:2px;width:84px}
+  .ctl .lab{font-size:10.5px;color:var(--dim)}
+  /* element columns */
+  .els{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .el{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px;
+    display:flex;flex-direction:column;align-items:center;gap:7px}
+  .el h4{margin:0;font-size:12px;font-weight:600;width:100%;text-align:center;
+    padding:3px 0;border-radius:5px;color:#0f1116}
+  .mini{display:flex;flex-direction:column;align-items:center;gap:1px}
+  .mini .name{font-size:9.5px;color:var(--dim)}
+  .mini .val{font-size:10.5px;font-variant-numeric:tabular-nums}
+  .lim{display:flex;gap:6px;justify-content:center;width:100%}
+  .lim .cell{background:var(--panel2);border:1px solid var(--line);border-radius:5px;
+    padding:3px 6px;text-align:center;flex:1}
+  .lim .cell .t{font-size:8.5px;color:var(--dim)}
+  .lim .cell .v{font-size:10.5px}
+  .out{display:flex;gap:4px}
+  .out span{font-size:10px;border:1px solid var(--line);border-radius:4px;padding:2px 7px;color:var(--dim)}
+  .out span.on{background:#0f6e56;color:#cfeee2;border-color:#0f6e56}
+  .note{color:var(--dim);font-size:11px;padding:0 12px 12px}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="tabs">
+    <span class="brand">SY99 · Common Editor</span>
+    <span class="tab">Easy Edit</span>
+    <span class="tab on">Common</span>
+    <span class="tab">Mixer</span>
+    <span class="tab">Fx 1</span>
+    <span class="tab">Fx 2</span>
+    <span class="tab det">AFM Details</span>
+    <span class="tab det">AWM Details</span>
+  </div>
+
+  <div class="body">
+    <!-- ЛЕВО: Common / Portamento / Control -->
+    <div class="col">
+      <div class="grp">
+        <h3>Common</h3>
+        <div class="row" style="align-items:flex-end">
+          <div class="ctl">
+            <span class="lab">Voice Mode</span>
+            <select class="sel"><option>1AFM + 1AWM poly</option></select>
+          </div>
+        </div>
+        <div class="knobs" style="margin-top:12px">
+          <div class="k" data-val="100" data-min="0" data-max="127"><div class="name">Total Level<br>(VVOL)</div></div>
+          <div class="k" data-val="2" data-min="0" data-max="7"><div class="name">Random Pitch<br>(RNDP)</div></div>
+          <div class="k" data-val="0" data-min="0" data-max="65"><div class="name">Microtune<br>(MCTUN)</div></div>
+        </div>
+      </div>
+
+      <div class="grp">
+        <h3>Portamento</h3>
+        <div class="row" style="align-items:center">
+          <div class="ctl"><span class="lab">Mode</span>
+            <div class="tog"><span class="on">Full</span><span>Fingered</span></div></div>
+          <div class="k" data-val="40" data-min="0" data-max="127"><div class="name">Porta Time<br>(POS)</div></div>
+        </div>
+      </div>
+
+      <div class="grp">
+        <h3>Control · Depth + Assign</h3>
+        <div class="knobs">
+          <div class="k" data-val="2" data-min="0" data-max="12"><div class="name">PB Wheel<br>(WPBR)</div><div class="assign">range 2</div></div>
+          <div class="k" data-val="0" data-min="0" data-max="12"><div class="name">AT PB<br>(ATPBR)</div><div class="assign">range 0</div></div>
+          <div class="k" data-val="64" data-min="0" data-max="127"><div class="name">Pitch Mod<br>(PMRNG)</div><div class="assign">Mod Wheel</div></div>
+          <div class="k" data-val="0" data-min="0" data-max="127"><div class="name">Amp Mod<br>(AMRNG)</div><div class="assign">Non-assign</div></div>
+          <div class="k" data-val="0" data-min="0" data-max="127"><div class="name">Filter Mod<br>(FMRNG)</div><div class="assign">Mod Wheel</div></div>
+          <div class="k" data-val="64" data-min="0" data-max="127"><div class="name">Pan LFO<br>(PNLRNG)</div><div class="assign">Non-assign</div></div>
+          <div class="k" data-val="0" data-min="0" data-max="127"><div class="name">Pan Bias<br>(PNBRNG)</div><div class="assign">Pan-pot</div></div>
+          <div class="k" data-val="0" data-min="0" data-max="127"><div class="name">EG Bias<br>(EGBRNG)</div><div class="assign">Breath</div></div>
+          <div class="k" data-val="0" data-min="0" data-max="127"><div class="name">Cutoff<br>(CORNG)</div><div class="assign">Non-assign</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ПРАВО: Элементы El.1-4 -->
+    <div class="col">
+      <div class="grp" style="padding-bottom:10px">
+        <h3>Elements</h3>
+        <div class="els" id="els"></div>
+      </div>
+    </div>
+  </div>
+  <div class="note">Макет Common-страницы в чистом стиле (по референсу SY77/TG77).
+  Параметры — реальные блоки SY99: VoiceCommon (b3=0x02) и VoiceElement (b3=0x03).
+  Оранжевый — акцент проекта; цвета колонок El.1–4 — для различения элементов. Значения условные.</div>
+</div>
+
+<script>
+(function(){
+  // элементы El.1-4 с реальными параметрами VoiceElement
+  var accents=['var(--e1)','var(--e2)','var(--e3)','var(--e4)'];
+  var data=[
+    {lvl:127,det:0,ns:0,pan:'Center',nl:['C-2','G8'],vl:[1,127],out:[1,0]},
+    {lvl:118,det:-3,ns:0,pan:'P-7',  nl:['C-2','G8'],vl:[1,127],out:[1,0]},
+    {lvl:0,  det:0, ns:0,pan:'Center',nl:['C-2','G8'],vl:[1,127],out:[0,0]},
+    {lvl:0,  det:0, ns:0,pan:'Center',nl:['C-2','G8'],vl:[1,127],out:[0,0]}
+  ];
+  var host=document.getElementById('els');
+  data.forEach(function(d,i){
+    var a=accents[i];
+    var el=document.createElement('div'); el.className='el';
+    el.innerHTML=
+      '<h4 style="background:'+a+'">El. '+(i+1)+'</h4>'+
+      '<div class="k" data-val="'+d.lvl+'" data-min="0" data-max="127" data-acc="'+a+'"><div class="name">Level</div></div>'+
+      '<div class="k" data-val="'+(d.det+7)+'" data-min="0" data-max="14" data-acc="'+a+'"><div class="name">Detune</div><div class="val2">'+d.det+'</div></div>'+
+      '<div class="mini"><span class="name">Note Shift</span><span class="val">'+d.ns+'</span></div>'+
+      '<div class="mini"><span class="name">Dyn. Pan</span><span class="val">'+d.pan+'</span></div>'+
+      '<div class="lim"><div class="cell"><div class="t">Note Lo</div><div class="v">'+d.nl[0]+'</div></div>'+
+        '<div class="cell"><div class="t">Note Hi</div><div class="v">'+d.nl[1]+'</div></div></div>'+
+      '<div class="lim"><div class="cell"><div class="t">Vel Lo</div><div class="v">'+d.vl[0]+'</div></div>'+
+        '<div class="cell"><div class="t">Vel Hi</div><div class="v">'+d.vl[1]+'</div></div></div>'+
+      '<div class="out"><span class="'+(d.out[0]?'on':'')+'">Out 1</span><span class="'+(d.out[1]?'on':'')+'">Out 2</span></div>';
+    host.appendChild(el);
+  });
+
+  // отрисовка всех кручёных регуляторов
+  document.querySelectorAll('.k').forEach(function(k){
+    var val=+k.dataset.val, min=+k.dataset.min, max=+k.dataset.max;
+    var acc=k.dataset.acc||'var(--acc)';
+    var f=Math.max(0,Math.min(1,(val-min)/(max-min)));
+    var deg=270*f;
+    var dial=document.createElement('div'); dial.className='dial';
+    dial.style.background='conic-gradient(from 225deg, '+acc+' 0deg '+deg+'deg, var(--track) '+deg+'deg 270deg, transparent 270deg 360deg)';
+    var face=document.createElement('div'); face.className='face';
+    var ptr=document.createElement('div'); ptr.className='ptr';
+    ptr.style.transform='translate(-50%,-100%) rotate('+(-135+deg)+'deg)';
+    dial.appendChild(face); dial.appendChild(ptr);
+    k.appendChild(dial);
+    var v=document.createElement('div'); v.className='val';
+    var custom=k.querySelector('.val2');
+    v.textContent=custom?custom.textContent:val;
+    if(custom)custom.remove();
+    k.appendChild(v);
+  });
+})();
+</script>
+</body>
+</html>

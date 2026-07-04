@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>SY99 · Pan EG — компактный</title>
+<style>
+  :root{
+    --bg:#14161b;--panel:#1b1e25;--raised:#232833;--line:#2c313c;
+    --txt:#e8e6e1;--dim:#7e8694;--track:#333a47;
+    --acc:#34d399;          /* зелёный — Pan */
+    --acc2:#7fe9c4;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#0b0c10;color:var(--txt);
+    font:12px/1.35 "Segoe UI",system-ui,sans-serif;padding:16px;display:flex;justify-content:flex-end}
+  .dock{width:444px;background:var(--bg);border:1px solid var(--line);border-radius:11px;overflow:hidden}
+  .head{display:flex;align-items:center;gap:8px;padding:7px 11px;background:#0f1116;border-bottom:1px solid var(--line)}
+  .head .tag{color:var(--acc);font-weight:600}
+  .head .nm{background:var(--raised);border:1px solid var(--line);border-radius:5px;padding:3px 10px;color:var(--acc2);font-weight:600;letter-spacing:.3px}
+  .head .mem{margin-left:auto;font-size:10px;color:var(--dim)}
+  .ctlrow{display:flex;align-items:center;gap:10px;padding:8px 11px;border-bottom:1px solid var(--line)}
+  .ctl{display:flex;align-items:center;gap:6px}
+  .ctl .l{font-size:10px;color:var(--dim)}
+  .sel{background:var(--raised);border:1px solid var(--line);border-radius:5px;color:var(--txt);padding:4px 8px;font-size:11px}
+  .depth{flex:1;height:6px;background:var(--track);border-radius:3px;position:relative;min-width:70px}
+  .depth i{position:absolute;top:-3px;width:12px;height:12px;border-radius:50%;background:var(--acc);box-shadow:0 0 7px var(--acc);left:55%}
+  .loop{background:var(--raised);border:1px solid var(--line);border-radius:5px;padding:3px 9px;font-size:11px;color:var(--txt)}
+
+  .graphwrap{padding:8px 11px 4px}
+  .graph{background:#0f1116;border:1px solid var(--line);border-radius:8px;padding:5px 5px 5px 20px;position:relative}
+  .graph .ax{position:absolute;left:6px;top:0;bottom:0;width:14px;display:flex;flex-direction:column;justify-content:space-between;padding:8px 0;font-size:9px;color:var(--dim);text-align:center}
+  .graph svg{display:block;width:100%;height:124px}
+  .koffrow{display:flex;justify-content:space-between;padding:2px 13px 0;font-size:9px;color:var(--dim)}
+
+  .sec{padding:6px 11px}
+  .sec h3{margin:0 0 6px;font-size:10px;letter-spacing:.6px;text-transform:uppercase;color:var(--dim);display:flex;align-items:center;gap:7px}
+  .sec h3 .ln{flex:1;height:1px;background:var(--line)}
+  .kr{display:flex;gap:5px}
+  .k{flex:1;text-align:center}
+  .k .nmk{font-size:9px;color:var(--dim);height:13px}
+  .dial{width:32px;height:32px;border-radius:50%;margin:2px auto 0;position:relative;background:var(--track)}
+  .dial .face{position:absolute;inset:5px;border-radius:50%;background:var(--raised);border:1px solid #00000060}
+  .dial .ptr{position:absolute;left:50%;top:50%;width:1.5px;height:11px;background:var(--txt);transform-origin:bottom center;border-radius:2px}
+  .k .vl{font-size:9.5px;margin-top:2px;font-variant-numeric:tabular-nums}
+  .foot{display:flex;justify-content:space-between;align-items:center;padding:7px 13px;border-top:1px solid var(--line);background:#0f1116;font-size:10px;color:var(--dim)}
+</style>
+</head>
+<body>
+<div class="dock">
+  <div class="head">
+    <span class="tag">Pan EG</span>
+    <span class="nm">Center Pan</span>
+    <span class="mem">Mem 1</span>
+  </div>
+
+  <div class="ctlrow">
+    <div class="ctl"><span class="l">Source</span><select class="sel"><option>Velocity</option><option>Note</option><option>LFO</option></select></div>
+    <div class="ctl" style="flex:1"><span class="l">Depth</span><div class="depth"><i></i></div></div>
+    <div class="ctl"><span class="l">Loop Pt</span><span class="loop">1</span></div>
+  </div>
+
+  <div class="graphwrap">
+    <div class="graph">
+      <div class="ax"><span style="color:#7fe9c4">R</span><span>C</span><span style="color:#7fe9c4">L</span></div>
+      <svg viewBox="0 0 400 124" preserveAspectRatio="none">
+        <g stroke="#1a2630" stroke-width="1">
+          <line x1="0" y1="14" x2="400" y2="14"/><line x1="0" y1="110" x2="400" y2="110"/>
+        </g>
+        <line id="center" x1="0" y1="62" x2="400" y2="62" stroke="#3a4a52" stroke-width="1" stroke-dasharray="2 3"/>
+        <line x1="262" y1="4" x2="262" y2="118" stroke="#ffff66" stroke-width="1" stroke-dasharray="3 4" opacity=".5"/>
+        <text x="266" y="13" fill="#bdb56a" font-size="9">key off</text>
+
+        <polygon points="10,62 10,36 78,44 168,86 226,62 262,62" fill="#34d39926"/>
+        <polyline points="10,36 78,44 168,86 226,62 262,62" fill="none" stroke="#34d399" stroke-width="2.4"/>
+        <polygon points="262,62 312,38 352,62" fill="#34d39922"/>
+        <polyline points="262,62 312,38 352,62" fill="none" stroke="#7fe9c4" stroke-width="2" stroke-dasharray="4 4"/>
+
+        <g fill="#0f1116" stroke="#fff" stroke-width="2">
+          <circle cx="10" cy="36" r="3.5"/><circle cx="78" cy="44" r="3.5"/><circle cx="168" cy="86" r="3.5"/>
+          <circle cx="226" cy="62" r="3.5"/><circle cx="262" cy="62" r="3.5"/>
+          <circle cx="312" cy="38" r="3.5"/><circle cx="352" cy="62" r="3.5"/>
+        </g>
+        <text x="14" y="34" fill="#5e6670" font-size="8.5">L0</text>
+        <text x="172" y="96" fill="#5e6670" font-size="8.5">L2</text>
+        <text x="300" y="34" fill="#5e6670" font-size="8.5">RL1</text>
+      </svg>
+    </div>
+    <div class="koffrow"><span>Key On</span><span>Time →</span><span>Key Off</span></div>
+  </div>
+
+  <div class="sec">
+    <h3>Rates <span class="ln"></span></h3>
+    <div class="kr">
+      <div class="k" data-v="0"  data-mn="0" data-mx="63"><div class="nmk">HT</div></div>
+      <div class="k" data-v="0"  data-mn="0" data-mx="63"><div class="nmk">R1</div></div>
+      <div class="k" data-v="26" data-mn="0" data-mx="63"><div class="nmk">R2</div></div>
+      <div class="k" data-v="0"  data-mn="0" data-mx="63"><div class="nmk">R3</div></div>
+      <div class="k" data-v="0"  data-mn="0" data-mx="63"><div class="nmk">R4</div></div>
+      <div class="k" data-v="14" data-mn="0" data-mx="63"><div class="nmk">RR1</div></div>
+      <div class="k" data-v="0"  data-mn="0" data-mx="63"><div class="nmk">RR2</div></div>
+    </div>
+  </div>
+
+  <div class="sec" style="padding-top:0">
+    <h3>Levels · 32 = центр <span class="ln"></span></h3>
+    <div class="kr">
+      <div class="k" data-v="47" data-mn="0" data-mx="63"><div class="nmk">L0</div></div>
+      <div class="k" data-v="32" data-mn="0" data-mx="63"><div class="nmk">L1</div></div>
+      <div class="k" data-v="20" data-mn="0" data-mx="63"><div class="nmk">L2</div></div>
+      <div class="k" data-v="32" data-mn="0" data-mx="63"><div class="nmk">L3</div></div>
+      <div class="k" data-v="32" data-mn="0" data-mx="63"><div class="nmk">L4</div></div>
+      <div class="k" data-v="46" data-mn="0" data-mx="63"><div class="nmk">RL1</div></div>
+      <div class="k" data-v="32" data-mn="0" data-mx="63"><div class="nmk">RL2</div></div>
+    </div>
+  </div>
+
+  <div class="foot"><span>Pan: 32 центр · &gt;32 вправо · &lt;32 влево</span><span>биполярная огибающая</span></div>
+</div>
+
+<script>
+document.querySelectorAll('.k').forEach(function(k){
+  var v=+k.dataset.v,mn=+k.dataset.mn,mx=+k.dataset.mx;
+  var f=Math.max(0,Math.min(1,(v-mn)/(mx-mn))),deg=270*f;
+  var d=document.createElement('div');d.className='dial';
+  d.style.background='conic-gradient(from 225deg, var(--acc) 0deg '+deg+'deg, var(--track) '+deg+'deg 270deg, transparent 270deg 360deg)';
+  var fa=document.createElement('div');fa.className='face';
+  var p=document.createElement('div');p.className='ptr';
+  p.style.transform='translate(-50%,-100%) rotate('+(-135+deg)+'deg)';
+  d.appendChild(fa);d.appendChild(p);k.appendChild(d);
+  var o=document.createElement('div');o.className='vl';o.textContent=v;k.appendChild(o);
+});
+</script>
+</body>
+</html>

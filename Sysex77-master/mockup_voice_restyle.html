@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>SYSEX 77 · Voice — рестайл</title>
+<style>
+  :root{
+    --bg:#14161b;--panel:#1b1e25;--raised:#232833;--line:#2c313c;
+    --txt:#e8e6e1;--dim:#7e8694;--track:#333a47;
+    --acc:#ff8c00;--acc2:#35c5d6;--grn:#34d399;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#0b0c10;color:var(--txt);font:12px/1.35 "Segoe UI",system-ui,sans-serif;padding:14px;display:flex;justify-content:center}
+  .win{width:1180px;background:var(--bg);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+
+  .tabs{display:flex;align-items:center;background:#0f1116;border-bottom:1px solid #000;padding:6px 12px;gap:3px}
+  .tabs .t{font-size:12px;color:var(--dim);padding:6px 16px;border-radius:6px;cursor:pointer}
+  .tabs .t.on{background:var(--raised);color:var(--txt)}
+  .tabs .logo{margin-left:auto;font-weight:800;letter-spacing:3px;color:var(--acc);font-size:18px;text-shadow:0 0 14px #ff8c0044}
+
+  .bar2{display:flex;align-items:center;gap:14px;padding:8px 12px;border-bottom:1px solid var(--line)}
+  .grp{display:flex;flex-direction:column;gap:3px}
+  .grp .cap{font-size:9px;letter-spacing:.5px;color:var(--acc);text-transform:uppercase}
+  .ops{display:flex;gap:4px}
+  .ops span{width:26px;text-align:center;font-size:11px;padding:4px 0;border-radius:5px;background:var(--raised);border:1px solid var(--line);color:var(--dim);cursor:pointer}
+  .ops span.on{background:var(--acc);color:#1a1205;border-color:var(--acc)}
+  .name{background:var(--raised);border:1px solid var(--line);border-radius:6px;padding:5px 14px;color:var(--acc2);font-weight:600;min-width:120px;text-align:center}
+  .sync{background:var(--raised);border:1px solid var(--line);border-radius:6px;padding:6px 0;flex:1;text-align:center;color:var(--dim);font-size:11px}
+  .mode{display:flex;align-items:center;gap:6px;background:var(--raised);border:1px solid var(--line);border-radius:6px;padding:5px 12px;color:var(--txt)}
+  .mvol{display:flex;align-items:center;gap:8px}
+  .mvol .s{width:90px;height:5px;background:var(--track);border-radius:3px;position:relative}
+  .mvol .s i{position:absolute;right:0;top:-3px;width:11px;height:11px;border-radius:50%;background:var(--acc);box-shadow:0 0 6px var(--acc)}
+
+  .elrow{display:grid;grid-template-columns:24px 188px 150px 1fr 1fr 168px;gap:9px;padding:10px 12px;border-bottom:1px solid var(--line)}
+  .ellabel{writing-mode:vertical-rl;transform:rotate(180deg);font-size:10px;letter-spacing:1px;color:var(--dim);text-align:center;padding:6px 0}
+  .pan{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:8px;display:flex;flex-direction:column}
+  .pan h4{margin:0 0 7px;font-size:10px;letter-spacing:.5px;color:var(--dim);text-transform:uppercase}
+
+  .pbtns{display:flex;gap:6px;margin-bottom:8px}
+  .pbtns span{flex:1;text-align:center;padding:8px 0;border-radius:6px;background:var(--raised);border:1px solid var(--line);font-size:14px;cursor:pointer}
+  .knobwrap{flex:1;display:flex;align-items:center;justify-content:center}
+  .dial{width:64px;height:64px;border-radius:50%;position:relative;background:var(--track)}
+  .dial .face{position:absolute;inset:9px;border-radius:50%;background:radial-gradient(circle at 40% 32%,#3a4350,#1a1f27 70%);border:1px solid #000}
+  .dial .ptr{position:absolute;left:50%;top:50%;width:2.5px;height:24px;background:#e8e6e1;transform-origin:bottom center;border-radius:2px}
+  .fixed{text-align:center;padding:8px 0;border-radius:6px;background:var(--raised);border:1px solid var(--line);color:var(--txt);font-size:11px;margin-top:8px}
+
+  .graph{flex:1;background:#0f1116;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+  .graph svg{display:block;width:100%;height:100%}
+  .volwrap{display:flex;gap:7px}
+  .volwrap .graph{flex:1}
+  .vslider{width:14px;background:var(--track);border-radius:7px;position:relative}
+  .vslider i{position:absolute;left:-2px;width:18px;height:8px;border-radius:3px;background:var(--acc);box-shadow:0 0 7px var(--acc);top:14%}
+
+  .kbd{display:flex;height:34px;margin:10px 12px;border:1px solid #000;border-radius:6px;overflow:hidden}
+  .kbd .wk{flex:1;border-right:1px solid #000;background:linear-gradient(#efefe6,#cdcdc2)}
+  .foot{display:flex;align-items:center;gap:14px;padding:6px 12px 12px;color:var(--dim);font-size:10px}
+  .foot select{background:var(--raised);border:1px solid var(--line);border-radius:5px;color:var(--txt);font-size:10px;padding:3px 6px}
+</style>
+</head>
+<body>
+<div class="win">
+  <div class="tabs">
+    <span class="t">Setting</span><span class="t">Librairie</span><span class="t on">Voice</span><span class="t">Common</span><span class="t">Midi Setting</span>
+    <span class="logo">SYSEX&nbsp;77</span>
+  </div>
+
+  <div class="bar2">
+    <div class="grp"><span class="cap">Operateurs On-Off</span>
+      <div class="ops"><span class="on">1</span><span class="on">2</span><span>3</span><span>4</span><span>…</span></div></div>
+    <div class="grp"><span class="cap">Name</span><div class="name">SC:Angelic</div></div>
+    <div class="sync">Sync from SY99</div>
+    <div class="grp"><span class="cap">Operateurs Mode</span>
+      <div class="mode">2 AWM POLY <span style="color:var(--dim)">▾</span></div></div>
+    <div class="grp"><span class="cap">Master Volume</span><div class="mvol"><div class="s"><i></i></div></div></div>
+  </div>
+
+  <div id="rows"></div>
+
+  <div class="kbd" id="kbd"></div>
+  <div class="foot">
+    <span>Pedale de sustain&nbsp;<select><option>01 Modulation wh…</option></select></span>
+    <span>Molette de modulation&nbsp;<select><option>01 Modulation wh…</option></select></span>
+  </div>
+</div>
+
+<script>
+function dial(deg,acc){
+  var d=document.createElement('div');d.className='dial';
+  if(acc){d.style.background='conic-gradient(from 225deg,'+acc+' 0deg '+(deg+135)+'deg, var(--track) '+(deg+135)+'deg 270deg, transparent 270deg 360deg)';}
+  var f=document.createElement('div');f.className='face';
+  var p=document.createElement('div');p.className='ptr';p.style.transform='translate(-50%,-100%) rotate('+deg+'deg)';
+  d.appendChild(f);d.appendChild(p);return d;
+}
+function wave(){return '<svg viewBox="0 0 150 100" preserveAspectRatio="none"><polyline points="'+
+  Array.from({length:75},function(_,i){var x=i*2;var amp=Math.max(2,40*Math.exp(-i/30));var y=50+amp*Math.sin(i*0.9)*(0.6+0.4*Math.random());return x+','+y.toFixed(1)}).join(' ')+
+  '" fill="none" stroke="#ff8c00" stroke-width="1.2"/></svg>';}
+function filterEG(){return '<svg viewBox="0 0 300 190" preserveAspectRatio="none"><g stroke="#1c2530" stroke-width="1"><line x1="0" y1="63" x2="300" y2="63"/><line x1="0" y1="126" x2="300" y2="126"/></g>'+
+  '<polygon points="14,178 14,150 60,55 200,55 250,150 286,178" fill="#ff8c0030"/>'+
+  '<polyline points="14,150 60,55 200,55 250,150 286,178" fill="none" stroke="#ff8c00" stroke-width="2"/></svg>';}
+function volEG(){return '<svg viewBox="0 0 280 190" preserveAspectRatio="none"><g stroke="#1c2530" stroke-width="1"><line x1="0" y1="63" x2="280" y2="63"/><line x1="0" y1="126" x2="280" y2="126"/></g>'+
+  '<polygon points="10,182 10,40 70,30 150,95 215,95 250,182" fill="#ff8c0028"/>'+
+  '<polyline points="10,40 70,30 150,95 215,95" fill="none" stroke="#ff8c00" stroke-width="2.2"/>'+
+  '<polyline points="215,95 250,182" fill="none" stroke="#ffd24d" stroke-width="1.6" stroke-dasharray="3 3"/>'+
+  '<line x1="215" y1="6" x2="215" y2="186" stroke="#ffff66" stroke-width="1" stroke-dasharray="3 4" opacity=".5"/></svg>';}
+
+var rows=document.getElementById('rows');
+[['OP1 AWM',0,false],['OP2 AWM',-22,true]].forEach(function(e){
+  var row=document.createElement('div');row.className='elrow';
+  row.innerHTML='<div class="ellabel">'+e[0]+'</div>'+
+    '<div class="pan"><h4>Pitch C3</h4><div class="pbtns"><span>–</span><span>+</span></div><div class="knobwrap" data-k="pitch"></div><div class="fixed">Fixed</div></div>'+
+    '<div class="pan"><h4>Wave</h4><div class="graph">'+wave()+'</div></div>'+
+    '<div class="pan"><h4>Filter</h4><div class="graph">'+filterEG()+'</div></div>'+
+    '<div class="pan"><h4>Volume</h4><div class="volwrap"><div class="graph">'+volEG()+'</div><div class="vslider"><i></i></div></div></div>'+
+    '<div class="pan"><h4>Pan</h4><div class="knobwrap" data-k="pan"></div></div>';
+  rows.appendChild(row);
+  var pk=row.querySelector('[data-k="pitch"]'); pk.appendChild(dial(e[1], e[2]?'var(--acc)':null));
+  var pn=row.querySelector('[data-k="pan"]'); pn.appendChild(dial(0,null));
+});
+
+var kbd=document.getElementById('kbd');
+for(var i=0;i<52;i++){var w=document.createElement('div');w.className='wk';kbd.appendChild(w);}
+</script>
+</body>
+</html>

@@ -1,0 +1,304 @@
+table,block,b3,b4,b5,b6,name,range,note,confidence
+# SY99 Parameter Change map — transcribed from official Yamaha SY99 MIDI Data Format (SY99E2.PDF pp.10-15)
+# Frame: F0 43 1n 34 [b3] [b4] [b5] [b6] [b7=V1/MSB] [b8=V2/value] F7  (n = device number, app uses 0x10 -> 1n=0x10)
+# b4 placeholders: EL = element (El1=00 El2=20 El3=40 El4=60), CH = multi channel 0-15, NOTE = MIDI note, MEM = memory number, WF = waveform number
+# confidence: hw = подтверждено вашими дампами с железа; pdf = чётко прочитано из таблицы; verify = прочитано, но желательна проверка на железе
+1-1,MultiCommon,00,00,00,00-13,MNAM0-19,ascii,Multi voice set name (20 байт),pdf
+1-2,MultiChannel,01,CH,00,00,OFVCSW/INDV/OUT0CH/OUT1CH,bits,b6 off_voice_sw; b5-2 individual out (off./1-8); b1 out1; b0 out2,pdf
+1-2,MultiChannel,01,CH,01,00,VMEM,"int,p1,p2,crd",Voice Memory Select (b5=N2; b6=00),pdf
+1-2,MultiChannel,01,CH,02,00,VNUM,0-63,Voice number,pdf
+1-2,MultiChannel,01,CH,03,00,VOL,0-127,Volume,pdf
+1-2,MultiChannel,01,CH,04,00,MTUN,-64..+63 (o/b),Tuning,pdf
+1-2,MultiChannel,01,CH,05,00,MNSF,-64..+63 (o/b),Note shift,pdf
+1-2,MultiChannel,01,CH,06,00,STPAN,"voice,-31..+31 (o/b)",Performance static PAN,pdf
+1-2,MultiChannel,01,CH,07,00,EFSDMD,voice/multi,effect send mode,pdf
+1-2,MultiChannel,01,CH,08,00,EFLN1CH-EFLN4CH,bits b0-b3,effect send line 1-4 select,pdf
+1-2,MultiChannel,01,CH,09,00,EFSDLV,0-127,effect send level,pdf
+1-3,VoiceCommon,02,00,00,00,ELMODE,0-10,0:1AFMm 1:2AFMm 2:4AFMm 3:1AFMp 4:2AFMp 5:1AWMp 6:2AWMp 7:4AWMp 8:1AFM_1AWM 9:2FM_2PCM 10:DRUM_SET,pdf
+1-3,VoiceCommon,02,00,00,01-0A,VNAM0-9,ascii,Voice name,pdf
+1-3,VoiceCommon,02,00,00,28,WPBR,0-12,Wheel pitch bend range,pdf
+1-3,VoiceCommon,02,00,00,29,ATPBR,-12..+12 (s/m),AfterTouch PB range; лестница 0x1C..0x11 для минуса,hw
+1-3,VoiceCommon,02,00,00,2A,PMASN,0-121,Pitch Mod device assign (121=AT),pdf
+1-3,VoiceCommon,02,00,00,2B,PMRNG,0-127,Pitch Mod range,pdf
+1-3,VoiceCommon,02,00,00,2C,AMASN,0-121,Amplitude Mod assign,pdf
+1-3,VoiceCommon,02,00,00,2D,AMRNG,0-127,Amplitude Mod range,pdf
+1-3,VoiceCommon,02,00,00,2E,FMASN,0-121,Filter Mod assign,pdf
+1-3,VoiceCommon,02,00,00,2F,FMRNG,0-127,Filter Mod range,pdf
+1-3,VoiceCommon,02,00,00,30,PNLASN,0-121,PAN Mod assign (только Multi),pdf
+1-3,VoiceCommon,02,00,00,31,PNLRNG,0-127,PAN Mod range,pdf
+1-3,VoiceCommon,02,00,00,32,COASN,0-121,Filter Cutoff Bias assign,pdf
+1-3,VoiceCommon,02,00,00,33,CORNG,0-127,Cutoff range,pdf
+1-3,VoiceCommon,02,00,00,34,PNBASN,0-121,PAN Bias assign (только Multi),pdf
+1-3,VoiceCommon,02,00,00,35,PNBRNG,0-127,PAN Bias range,pdf
+1-3,VoiceCommon,02,00,00,36,EGBASN,0-121,EG Bias assign,pdf
+1-3,VoiceCommon,02,00,00,37,EGBRNG,0-127,EG Bias range,pdf
+1-3,VoiceCommon,02,00,00,38,VVLASN,0-121,Voice Volume assign,pdf
+1-3,VoiceCommon,02,00,00,39,VVLLML,0-127,Volume Limit Low,pdf
+1-3,VoiceCommon,02,00,00,3A,MCTUN,0-65,Micro tuning table select,pdf
+1-3,VoiceCommon,02,00,00,3B,RNDP,0-7,Random Pitch fluctuation,pdf
+1-3,VoiceCommon,02,00,00,3C,PORM,"0,1",Portamento mode (только FM-element voice),pdf
+1-3,VoiceCommon,02,00,00,3D,POS,0-127,Portamento time,pdf
+1-3,VoiceCommon,02,00,00,3F,VVOL,0-127,Voice volume,pdf
+1-3,VoiceCommon,02,00,00,42,AFTMD,"all,top,btm,hi,low",Zoned aftertouch mode,pdf
+1-3,VoiceCommon,02,00,00,43,SPTPNT,0-127,Zoned AT split point,pdf
+1-4,VoiceElement,03,EL,00,00,ELVL,0-127,Element Level,pdf
+1-4,VoiceElement,03,EL,00,01,ELDT,-7..+7 (s/m),Element Detune,pdf
+1-4,VoiceElement,03,EL,00,02,ELNS,-64..+63 (o/b),Element Note Shift (UI -64..+63 = VV 0..127),hw
+1-4,VoiceElement,03,EL,00,03,ENLL,0-127 (note#),Element Note Limit Low,pdf
+1-4,VoiceElement,03,EL,00,04,ENLH,0-127 (note#),Element Note Limit High,pdf
+1-4,VoiceElement,03,EL,00,05,EVLL,0-127,Element Velocity Limit Low,pdf
+1-4,VoiceElement,03,EL,00,06,EVLH,0-127,Element Velocity Limit High,pdf
+1-4,VoiceElement,03,EL,00,07,PANNM,0-95,"0-31 PAN data set; пресетные паттерны: LCD P-n = байт-31 (P-52=83, P-45=76)",hw
+1-4,VoiceElement,03,EL,00,08,MCTEN/OUT0SEL/OUT1SEL,bits b0-b2,Micro Tuning sw / Output1 / Output2,pdf
+1-4,VoiceElement,03,EL,00,09,EFLN1EL-EFLN4EL,bits b0-b3,effect send line 1-4 select,pdf
+1-4,VoiceElement,03,EL,00,0A,EFSDLV,0-127,effect send level,pdf
+1-4,VoiceElement,03,EL,00,0B,EFSDVL,-7..+7 (s/m),effect send velocity sense (VV-лестница 0x09-0x0F для минуса),hw
+1-4,VoiceElement,03,EL,00,0C,EFSDSC,-7..+7 (s/m),effect send level scale,hw
+1-5,DrumSet,04,NOTE,00,00,ALTGRP/OUT1/OUT0,bits,b6 alternate group; b1 out2; b0 out1,pdf
+1-5,DrumSet,04,NOTE,00,01,WSRC,0-4,Wave Source (Pre1/Card/—/Int/Pre2),verify
+1-5,DrumSet,04,NOTE,00,02,WAV,0-255,Wave Number (V1=MSB; V2=LS7),pdf
+1-5,DrumSet,04,NOTE,00,03,WVL,0-127,Wave Volume,pdf
+1-5,DrumSet,04,NOTE,00,04,WTN,-64..+63 (o/b),Wave Tuning,pdf
+1-5,DrumSet,04,NOTE,00,05,WNS,-48..+36 (o/b),Wave Note Shift,pdf
+1-5,DrumSet,04,NOTE,00,06,WPN,-31..+31 (o/b),Static PAN,pdf
+1-5,DrumSet,04,NOTE,00,07,EFLN1C-EFLN4C,bits b0-b3,effect send line select,pdf
+1-5,DrumSet,04,NOTE,00,08,EFSDLVC,0-127,effect send level,pdf
+1-5,DrumSet,04,NOTE,00,09,EFSDVLC,-7..+7 (s/m),effect send velocity sense,pdf
+1-6,AfmElCommon,05,EL,00,00,ALGNUM,0-44 (127),Algorithm number; 127=free algorithm только по MIDI,pdf
+1-6,AfmElCommon,05,EL,00,01,FPR1,0-63,Pitch EG key_on Rate 1,pdf
+1-6,AfmElCommon,05,EL,00,02,FPR2,0-63,Pitch EG key_on Rate 2,pdf
+1-6,AfmElCommon,05,EL,00,03,FPR3,0-63,Pitch EG key_on Rate 3,pdf
+1-6,AfmElCommon,05,EL,00,04,FPRR1,0-63,Pitch EG key_off Rate 1,pdf
+1-6,AfmElCommon,05,EL,00,05,FPL0,-64..+63 (o/b),Pitch EG key_on Level 0,pdf
+1-6,AfmElCommon,05,EL,00,06,FPL1,-64..+63 (o/b),Pitch EG key_on Level 1,pdf
+1-6,AfmElCommon,05,EL,00,07,FPL2,-64..+63 (o/b),Pitch EG key_on Level 2,pdf
+1-6,AfmElCommon,05,EL,00,08,FPL3,-64..+63 (o/b),Pitch EG key_on Level 3,pdf
+1-6,AfmElCommon,05,EL,00,09,FPRL1,-64..+63 (o/b),Pitch EG key_off Level 1,pdf
+1-6,AfmElCommon,05,EL,00,0A,FPEGR,0-3,Range: 0=8oct 1=2oct 2=1oct 3=1/2oct,pdf
+1-6,AfmElCommon,05,EL,00,0B,FPRS,0-7,Pitch EG Rate Scaling,pdf
+1-6,AfmElCommon,05,EL,00,0C,FVPSW,off/on,Pitch EG Velocity Switch,pdf
+1-6,AfmElCommon,05,EL,00,0D,FLFSPD,0-99,Main LFO Speed,pdf
+1-6,AfmElCommon,05,EL,00,0E,FLFDLY,0-99,Main LFO Delay time,pdf
+1-6,AfmElCommon,05,EL,00,0F,FLFPMD,0-127,Main LFO Pitch Mod Depth,pdf
+1-6,AfmElCommon,05,EL,00,10,FLFAMD,0-127,Main LFO Amplitude Mod Depth,pdf
+1-6,AfmElCommon,05,EL,00,11,FLFFMD,0-127,Main LFO Filter Mod Depth,pdf
+1-6,AfmElCommon,05,EL,00,12,FLFWAV,0-5,Main LFO Wave,pdf
+1-6,AfmElCommon,05,EL,00,13,FLINTP,0-99,Main LFO Initial Phase,pdf
+1-6,AfmElCommon,05,EL,00,15,SLFWD,0-3,Sub LFO Wave,pdf
+1-6,AfmElCommon,05,EL,00,16,SLFS,0-99,Sub LFO Speed,verify
+1-6,AfmElCommon,05,EL,00,17,SLFDM,delay/decay,Sub LFO delay/decay mode,pdf
+1-6,AfmElCommon,05,EL,00,18,SLFDT,0-99,Sub LFO delay/decay time,pdf
+1-6,AfmElCommon,05,EL,00,19,SLPMD,0-127,Sub LFO Pitch Mod Depth,pdf
+# Table 1-7: AFM Operator. b3 = операторный байт: OP6=06 OP5=16 OP4=26 OP3=36 OP2=46 OP1=56
+1-7,AfmOperator,OP6=06..OP1=56,EL,00,00,R1,0-63,EG key_on Rate 1,pdf
+1-7,AfmOperator,OP6=06..OP1=56,EL,00,01,R2,0-63,EG key_on Rate 2,pdf
+1-7,AfmOperator,OP6=06..OP1=56,EL,00,02,R3,0-63,EG key_on Rate 3,pdf
+1-7,AfmOperator,OP6=06..OP1=56,EL,00,03,R4,0-63,EG key_on Rate 4,pdf
+1-7,AfmOperator,OP6=06..OP1=56,EL,00,04,RR1,0-63,EG key_off Rate 1,pdf
+1-7,AfmOperator,OP6=06..OP1=56,EL,00,05,RR2,0-63,EG key_off Rate 2,pdf
+1-7,AfmOperator,OP6=06..OP1=56,EL,00,06,L1,0-63,EG key_on Level 1,pdf
+1-7,AfmOperator,OP6=06..OP1=56,EL,00,07,L2,0-63,EG key_on Level 2,pdf
+1-7,AfmOperator,OP6=06..OP1=56,EL,00,08,L3,0-63,EG key_on Level 3,pdf
+1-7,AfmOperator,OP6=06..OP1=56,EL,00,09,L4,0-63,EG key_on Level 4,pdf
+1-7,AfmOperator,OP6=06..OP1=56,EL,00,0A,RL1,0-63,EG key_off Level 1,pdf
+1-7,AfmOperator,OP6=06..OP1=56,EL,00,0B,RL2,0-63,EG key_off Level 2,pdf
+1-7,AfmOperator,OP6=06..OP1=56,EL,00,0C,SLP,0-3,EG Sustain Loop Point,pdf
+1-7,AfmOperator,OP6=06..OP1=56,EL,00,0D,HT,0-63 (disp 63-0),EG key_on/Hold Time,pdf
+1-7,AfmOperator,OP6=06..OP1=56,EL,00,0E,L0,0-63,EG key_on Level 0,pdf
+1-7,AfmOperator,OP6=06..OP1=56,EL,00,0F,RS,-7..+7 (s/m),EG Rate Scaling,pdf
+1-7,AfmOperator,OP6=06..OP1=56,EL,00,10,FAMS,0-7,Amplitude Modulation Sens.,pdf
+1-7,AfmOperator,OP6=06..OP1=56,EL,00,11,VSON,-7..+7 (s/m),Velocity Sensitivity,pdf
+1-7,AfmOperator,OP6=06..OP1=56,EL,00,13,ALGSRC0/ALGSRC1,0-10 / 0-10,packed: SRC0=V2 b3-0; SRC1=V1 b0+V2 b6-4; oscillator input 0/1 Source,pdf
+1-7,AfmOperator,OP6=06..OP1=56,EL,00,14,ALGDST/OASCRC0/OASCRC1,0-3/0-2/0-1,packed: DST=V2 b1-0; OutAcc in0=V2 b3-2; in1=V2 b4,pdf
+1-7,AfmOperator,OP6=06..OP1=56,EL,00,15,SHIFT0/SHIFT1,0-7 / 0-7,packed: input 0/1 Level shift (биты V2; точную раскладку проверить),verify
+1-7,AfmOperator,OP6=06..OP1=56,EL,00,16,OCR,0-7,output level Correction,pdf
+1-7,AfmOperator,OP6=06..OP1=56,EL,00,17,PWAVE,0-15,Waveform of oscillator,pdf
+1-7,AfmOperator,OP6=06..OP1=56,EL,00,18,FMLPMS/PES/FPM,0-7 / 0-1 / 0-1,packed: MLFO pitch mod sens V2 b4-2; Pitch EG sw V2 b1; freq Mode V2 b0,pdf
+1-7,AfmOperator,OP6=06..OP1=56,EL,00,19,KOE/PHASE,0-1 / 0-127,packed: V1 b0 init phase set Enable; V2 b6-0 initial Phase,pdf
+1-7,AfmOperator,OP6=06..OP1=56,EL,00,1A,FPD,-15..+15 (s/m),Pitch Detune,pdf
+1-7,AfmOperator,OP6=06..OP1=56,EL,00,1B,TL,0-127,out_level (Total Level),pdf
+1-7,AfmOperator,OP6=06..OP1=56,EL,00,1C,BP1,0-127 (note#),out_level scaling Break Point 1,pdf
+1-7,AfmOperator,OP6=06..OP1=56,EL,00,1D,BP2,0-127 (note#),out_level scaling Break Point 2,pdf
+1-7,AfmOperator,OP6=06..OP1=56,EL,00,1E,BP3,0-127 (note#),out_level scaling Break Point 3,pdf
+1-7,AfmOperator,OP6=06..OP1=56,EL,00,1F,BP4,0-127 (note#),out_level scaling Break Point 4,pdf
+1-7,AfmOperator,OP6=06..OP1=56,EL,00,20,EGOS1,-128..+127 (2 bytes),out_level offset (BP1) V1+V2,pdf
+1-7,AfmOperator,OP6=06..OP1=56,EL,00,21,EGOS2,-128..+127 (2 bytes),out_level offset (BP2),pdf
+1-7,AfmOperator,OP6=06..OP1=56,EL,00,22,EGOS3,-128..+127 (2 bytes),out_level offset (BP3),pdf
+1-7,AfmOperator,OP6=06..OP1=56,EL,00,23,EGOS4,-128..+127 (2 bytes),out_level offset (BP4),pdf
+1-7,AfmOperator,OP6=06..OP1=56,EL,00,24,RVSW,off/on,Rate Velocity Switch,pdf
+1-7,AfmOperator,OP6=06..OP1=56,EL,00,25,FPC,?,frequency Coarse (диапазон уточнить),verify
+1-7,AfmOperator,OP6=06..OP1=56,EL,00,26,FPF,?,frequency Fine (диапазон уточнить),verify
+1-8,AwmElement,07,EL,00,00,WSOURCE,0-4,AWM Wave Source: 0 Pre1 / 1 Card / 2 AFM / 3 Int / 4 Pre2 (подтверждено: Pre2=4),hw
+1-8,AwmElement,07,EL,00,01,AWMWAVE,0-255,"AWM Wave Number: V1=MSB; V2=LS7; LCD номер = raw+1; источник+волна перекрываются блоком LM 0040VC",hw
+1-8,AwmElement,07,EL,00,02,PPM,normal/fixed,frequency Mode,pdf
+1-8,AwmElement,07,EL,00,03,PNOTE,0-127,fixed mode note #,pdf
+1-8,AwmElement,07,EL,00,04,PPF,-64..+63 (o/b),frequency Fine,pdf
+1-8,AwmElement,07,EL,00,05,PMLPMS,0-7,pitch modulation sensitivity,pdf
+1-8,AwmElement,07,EL,00,06,PPR1,0-63,Pitch EG key_on Rate 1,pdf
+1-8,AwmElement,07,EL,00,07,PPR2,0-63,Pitch EG key_on Rate 2,pdf
+1-8,AwmElement,07,EL,00,08,PPR3,0-63,Pitch EG key_on Rate 3,pdf
+1-8,AwmElement,07,EL,00,09,PPRR1,0-63,Pitch EG key_off Rate 1,pdf
+1-8,AwmElement,07,EL,00,0A,PPL0,-64..+63 (o/b),Pitch EG key_on Level 0,pdf
+1-8,AwmElement,07,EL,00,0B,PPL1,-64..+63 (o/b),Pitch EG key_on Level 1,pdf
+1-8,AwmElement,07,EL,00,0C,PPL2,-64..+63 (o/b),Pitch EG key_on Level 2,pdf
+1-8,AwmElement,07,EL,00,0D,PPL3,-64..+63 (o/b),Pitch EG key_on Level 3,pdf
+1-8,AwmElement,07,EL,00,0E,PPRL1,-64..+63 (o/b),Pitch EG key_off Level 1,pdf
+1-8,AwmElement,07,EL,00,0F,PPEGR,1-3,Range: 1=2oct 2=1oct 3=1/2oct,pdf
+1-8,AwmElement,07,EL,00,10,PPRS,-7..+7,Pitch EG Rate Scaling,pdf
+1-8,AwmElement,07,EL,00,11,PVPSW,off/on,Pitch EG Velocity Switch,pdf
+1-8,AwmElement,07,EL,00,12,PLFSPD,0-99,Main LFO Speed,pdf
+1-8,AwmElement,07,EL,00,13,PLFDLY,0-99,Main LFO Delay time,pdf
+1-8,AwmElement,07,EL,00,14,PLFPMD,0-127,Main LFO Pitch Mod Depth,pdf
+1-8,AwmElement,07,EL,00,15,PLFAMD,0-127,Main LFO Amplitude Mod Depth,pdf
+1-8,AwmElement,07,EL,00,16,PLFFMD,0-127,Main LFO Filter Mod Depth,pdf
+1-8,AwmElement,07,EL,00,17,PLFWAV,0-5,Main LFO Wave,pdf
+1-8,AwmElement,07,EL,00,18,PLINTP,0-99,Main LFO Initial Phase,pdf
+1-8,AwmElement,07,EL,00,4F,PAEGMD,normal/hold,Amplitude EG mode,pdf
+1-8,AwmElement,07,EL,00,50,PAR1,0-63,Amp EG key_on Rate 1 (attack/hold),hw
+1-8,AwmElement,07,EL,00,51,PAR2,0-63,Amp EG key_on Rate 2 (decay),hw
+1-8,AwmElement,07,EL,00,52,PAR3,0-63,Amp EG key_on Rate 3,pdf
+1-8,AwmElement,07,EL,00,53,PAR4,0-63,Amp EG key_on Rate 4 (decay),pdf
+1-8,AwmElement,07,EL,00,54,PARR1,0-63,Amp EG key_off Rate 1 (release),pdf
+1-8,AwmElement,07,EL,00,55,PAL2,0-63,Amp EG key_on Level 2 (decay),pdf
+1-8,AwmElement,07,EL,00,56,PAL3,0-63,Amp EG key_on Level 3 (decay),pdf
+1-8,AwmElement,07,EL,00,57,PARS,-7..+7,Amp EG rate scaling,pdf
+1-8,AwmElement,07,EL,00,58,PABP1,0-127 (note#),out_level scaling Break Point 1,pdf
+1-8,AwmElement,07,EL,00,59,PABP2,0-127 (note#),out_level scaling Break Point 2,pdf
+1-8,AwmElement,07,EL,00,5A,PABP3,0-127 (note#),out_level scaling Break Point 3,pdf
+1-8,AwmElement,07,EL,00,5B,PABP4,0-127 (note#),out_level scaling Break Point 4,pdf
+1-8,AwmElement,07,EL,00,5C,PAOS1,-128..+127 (2 bytes),out_level scaling offset 1,pdf
+1-8,AwmElement,07,EL,00,5D,PAOS2,-128..+127 (2 bytes),out_level scaling offset 2,pdf
+1-8,AwmElement,07,EL,00,5E,PAOS3,-128..+127 (2 bytes),out_level scaling offset 3,pdf
+1-8,AwmElement,07,EL,00,5F,PAOS4,-128..+127 (2 bytes),out_level scaling offset 4,pdf
+1-8,AwmElement,07,EL,00,60,PAVSON,-7..+7 (s/m),Velocity Sensitivity,pdf
+1-8,AwmElement,07,EL,00,61,PARVSW,off/on,Attack Rate Velocity Switch,pdf
+1-8,AwmElement,07,EL,00,62,PAMS,-7..+7 (s/m),amplitude modulation sens.,pdf
+# Table 1-9: Waveform. Frame: 34 0E [WF=waveform number] 05 N2 00 V2
+1-9,Waveform,0E,WF,05,00-07,WVNAM0-7,ascii,Waveform name,pdf
+1-9,Waveform,0E,WF,05,08,WVFROM,1-99,Sample From,pdf
+1-9,Waveform,0E,WF,05,09,WVTO,1-99,Sample To,pdf
+# Effect: PRM-значения 14-битные (msb*128+low). Delay-времена линейно в 0.1 мс (hw: 4179=417.9ms); большинство остальных PRM - индексы в таблицах значений (hw: Rev Hall raw 28 = 3.1 s). Типы: raw = LCD#-1 (hw: raw 0=Rev Hall, raw 15=Delay L,R). Хранение в дампе: блок LM 0040VC байты 33-94.
+1-10,Effect,08,00,00,20,EFMODE,0-2,"mode select: off, serial, parallel (hw: 2=parallel)",hw
+1-10,Effect,08,00,00,21,EF1TYPE,0-60,effect 1 type (raw=LCD#-1),hw
+1-10,Effect,08,00,00,22,EF1PRM1,var,effect 1 parameter 1 (каждый PRM занимает 2 слота: 22/24/26/28/2A/2C/2E/30/32/34),pdf
+1-10,Effect,08,00,00,24,EF1PRM2,var,effect 1 parameter 2,hw
+1-10,Effect,08,00,00,26,EF1PRM3,var,effect 1 parameter 3,pdf
+1-10,Effect,08,00,00,28,EF1PRM4,var,effect 1 parameter 4,pdf
+1-10,Effect,08,00,00,2A,EF1PRM5,var,effect 1 parameter 5,pdf
+1-10,Effect,08,00,00,2C,EF1PRM6,var,effect 1 parameter 6,pdf
+1-10,Effect,08,00,00,2E,EF1PRM7,var,effect 1 parameter 7,pdf
+1-10,Effect,08,00,00,30,EF1PRM8,var,effect 1 parameter 8,pdf
+1-10,Effect,08,00,00,32,EF1PRM9,var,effect 1 parameter 9,pdf
+1-10,Effect,08,00,00,34,EF1PRM10,var,effect 1 parameter 10,pdf
+1-10,Effect,08,00,00,36,EF1OUTLV1,0-100,effect 1 output level 1,pdf
+1-10,Effect,08,00,00,37,EF1OUTLV2,0-100,effect 1 output level 2,pdf
+1-10,Effect,08,00,00,38,EF2TYPE,0-60,effect 2 type (raw=LCD#-1; hw: 15=Delay L.R),hw
+1-10,Effect,08,00,00,39,EF2PRM1,var,effect 2 parameter 1 (слоты 39/3B/3D/3F/41/43/45/47/49/4B),pdf
+1-10,Effect,08,00,00,3B,EF2PRM2,var,effect 2 parameter 2,pdf
+1-10,Effect,08,00,00,3D,EF2PRM3,var,effect 2 parameter 3,pdf
+1-10,Effect,08,00,00,3F,EF2PRM4,var,effect 2 parameter 4,pdf
+1-10,Effect,08,00,00,41,EF2PRM5,var,effect 2 parameter 5,pdf
+1-10,Effect,08,00,00,43,EF2PRM6,var,effect 2 parameter 6,pdf
+1-10,Effect,08,00,00,45,EF2PRM7,var,effect 2 parameter 7,pdf
+1-10,Effect,08,00,00,47,EF2PRM8,var,effect 2 parameter 8,pdf
+1-10,Effect,08,00,00,49,EF2PRM9,var,effect 2 parameter 9,pdf
+1-10,Effect,08,00,00,4B,EF2PRM10,var,effect 2 parameter 10,pdf
+1-10,Effect,08,00,00,4D,EF2EFBAL1,0-100,effect 2 mix level,pdf
+1-10,Effect,08,00,00,4E,EF2OUTLV1,0-100,effect 2 output level 1,pdf
+1-10,Effect,08,00,00,4F,EF2OUTLV2,0-100,effect 2 output level 2,pdf
+1-10,Effect,08,00,00,50,OUT1EFBAL,0-100,output 1 effect balance wet:dry,pdf
+1-10,Effect,08,00,00,51,OUT2EFBAL,0-100,output 2 effect balance wet:dry,pdf
+1-10,Effect,08,00,00,52,CTRL1PRM,0-32,controller 1 parameter select,pdf
+1-10,Effect,08,00,00,53,CTRL1ASN,"0-120, AT, VL, SC, LFO",controller 1 device assign,pdf
+1-10,Effect,08,00,00,54,CTRL1MIN,0-99,controller 1 MIN,pdf
+1-10,Effect,08,00,00,55,CTRL1MAX,0-99,controller 1 MAX,pdf
+1-10,Effect,08,00,00,56,CTRL2PRM,0-32,controller 2 parameter select,pdf
+1-10,Effect,08,00,00,57,CTRL2ASN,"0-120, AT, VL, SC, LFO",controller 2 device assign,pdf
+1-10,Effect,08,00,00,58,CTRL2MIN,0-99,controller 2 MIN,pdf
+1-10,Effect,08,00,00,59,CTRL2MAX,0-99,controller 2 MAX,pdf
+1-10,Effect,08,00,00,5A,EFLFOWV,"tri,dwn,up,squ,sin,S/H",effect LFO wave select,pdf
+1-10,Effect,08,00,00,5B,EFLFOSP,0-99,effect LFO speed,pdf
+1-10,Effect,08,00,00,5C,EFLFODL,0-99,effect LFO delay time,pdf
+1-10,Effect,08,00,00,5D,EFLFOPH,"0-99, free",effect LFO initial phase,pdf
+# Table 1-11: Filter. b4 = 0EE00NNN: EE=element (00/20/40/60); NNN: 000 AFM filt1 / 001 AFM filt2 / 010 AFM common / 011 AWM filt1 / 100 AWM filt2 / 101 AWM common
+1-11,Filter12,09,EL|FLT,00,00,FTYPE,thru/LPF/HPF,filter type,pdf
+1-11,Filter12,09,EL|FLT,00,01,FCTOF,0-127,cut_off frequency,pdf
+1-11,Filter12,09,EL|FLT,00,02,FMODE,"EG, LFO, EG-VA",filter mode,pdf
+1-11,Filter12,09,EL|FLT,00,03,FR1,0-63,EG key_on Rate 1,pdf
+1-11,Filter12,09,EL|FLT,00,04,FR2,0-63,EG key_on Rate 2,pdf
+1-11,Filter12,09,EL|FLT,00,05,FR3,0-63,EG key_on Rate 3,pdf
+1-11,Filter12,09,EL|FLT,00,06,FR4,0-63,EG key_on Rate 4,pdf
+1-11,Filter12,09,EL|FLT,00,07,FRR1,0-63,EG key_off Rate 1,pdf
+1-11,Filter12,09,EL|FLT,00,08,FRR2,0-63,EG key_off Rate 2,pdf
+1-11,Filter12,09,EL|FLT,00,09,FL0,-64..+63 (o/b),EG key_on cut_off Level 0,pdf
+1-11,Filter12,09,EL|FLT,00,0A,FL1,-64..+63 (o/b),EG key_on cut_off Level 1,pdf
+1-11,Filter12,09,EL|FLT,00,0B,FL2,-64..+63 (o/b),EG key_on cut_off Level 2,pdf
+1-11,Filter12,09,EL|FLT,00,0C,FL3,-64..+63 (o/b),EG key_on cut_off Level 3,pdf
+1-11,Filter12,09,EL|FLT,00,0D,FL4,-64..+63 (o/b),EG key_on cut_off Level 4,pdf
+1-11,Filter12,09,EL|FLT,00,0E,FRL1,-64..+63 (o/b),EG key_off cut_off Level 1,pdf
+1-11,Filter12,09,EL|FLT,00,0F,FRL2,-64..+63 (o/b),EG key_off cut_off Level 2,pdf
+1-11,Filter12,09,EL|FLT,00,10,FRS?,-7..+7,rate scaling (имя в скане трудночитаемо),verify
+1-11,Filter12,09,EL|FLT,00,11,FBP1,0-127 (note#),c_off_lvl scaling Break Point 1,pdf
+1-11,Filter12,09,EL|FLT,00,12,FBP2,0-127 (note#),c_off_lvl scaling Break Point 2,pdf
+1-11,Filter12,09,EL|FLT,00,13,FBP3,0-127 (note#),c_off_lvl scaling Break Point 3,pdf
+1-11,Filter12,09,EL|FLT,00,14,FBP4,0-127 (note#),c_off_lvl scaling Break Point 4,pdf
+1-11,Filter12,09,EL|FLT,00,15,FOS1,-128..+127 (2 bytes),c_off_lvl scaling offset 1,pdf
+1-11,Filter12,09,EL|FLT,00,16,FOS2,-128..+127 (2 bytes),c_off_lvl scaling offset 2,pdf
+1-11,Filter12,09,EL|FLT,00,17,FOS3,-128..+127 (2 bytes),c_off_lvl scaling offset 3,pdf
+1-11,Filter12,09,EL|FLT,00,18,FOS4,-128..+127 (2 bytes),c_off_lvl scaling offset 4,pdf
+1-11,FilterCommon,09,EL|common,00,32,FRES,0-99,resonance,pdf
+1-11,FilterCommon,09,EL|common,00,33,FVSON,-7..+7 (s/m),Velocity Sensitivity,pdf
+1-11,FilterCommon,09,EL|common,00,34,FCMS,-7..+7 (s/m),Cut_off modulation sensitivity,pdf
+1-12,Pan,0A,MEM,00,00,PNSCSEL,"velocity, note#, LFO",PAN source select,pdf
+1-12,Pan,0A,MEM,00,01,PNSCDPT,0-99,PAN source depth,pdf
+1-12,Pan,0A,MEM,00,02,PNDT,0-63,Pan EG key_on/Hold Time (HT),hw
+1-12,Pan,0A,MEM,00,03,PNR1,0-63,Pan EG key_on Rate 1,pdf
+1-12,Pan,0A,MEM,00,04,PNR2,0-63,Pan EG key_on Rate 2,hw
+1-12,Pan,0A,MEM,00,05,PNR3,0-63,Pan EG key_on Rate 3,pdf
+1-12,Pan,0A,MEM,00,06,PNR4,0-63,Pan EG key_on Rate 4,pdf
+1-12,Pan,0A,MEM,00,07,PNRR1,0-63,Pan EG key_off Rate 1,pdf
+1-12,Pan,0A,MEM,00,08,PNRR2,0-63,Pan EG key_off Rate 2,pdf
+1-12,Pan,0A,MEM,00,09,PNL0,-32..+31 (o/b),Pan EG key_on Level 0 (raw 0x00-0x3F; disp=raw-0x20),hw
+1-12,Pan,0A,MEM,00,0A,PNL1,-32..+31 (o/b),Pan EG key_on Level 1,hw
+1-12,Pan,0A,MEM,00,0B,PNL2,-32..+31 (o/b),Pan EG key_on Level 2,hw
+1-12,Pan,0A,MEM,00,0C,PNL3,-32..+31 (o/b),Pan EG key_on Level 3,hw
+1-12,Pan,0A,MEM,00,0D,PNL4,-32..+31 (o/b),Pan EG key_on Level 4,hw
+1-12,Pan,0A,MEM,00,0E,PNRL1,-32..+31 (o/b),Pan EG key_off Level 1,hw
+1-12,Pan,0A,MEM,00,0F,PNRL2,-32..+31 (o/b),Pan EG key_off Level 2,hw
+1-12,Pan,0A,MEM,00,10,PNSLP,0-3,repeat segment,pdf
+1-12,Pan,0A,MEM,00,11-1A,PNNAM0-9,ascii,Dynamic PAN Name,pdf
+# Table 1-13: Micro Tuning. Frame: 34 0B [MEM] [N1] [N2] V1 V2. N1/N2 = индекс ноты C-2..G8 (128 шт), значение 0-10794 (V1=MS7+V2=LS7)
+1-13,MicroTuning,0B,MEM,N1,00-7E,MCTC_*,0-10794,128 нот C-2..G8; полная таблица на с.15 PDF,pdf
+1-13,MicroTuning,0B,MEM,02,00-09,MTNAM0-9,ascii,Micro tuning name,pdf
+# Table 1-14: Switch Remote (только приём). Frame: 34 0D 00 00 N2 00 V2; V2: off=$00-$3F on=$40-$7F
+1-14,SwitchRemote,0D,00,00,00-47,PSW1-72,off/on,Все панельные кнопки (VOICE/MULTI/EDIT/F1-F8/0-9/ENTER/DIAL и др.; полный список с.15 PDF),pdf
+# Table 1-15: Master Control. Frame: 34 0E [T2] [N1] [N2] V1 V2
+1-15,MasterCtl-Zone,0E,ZONE,02,01,MIDITCH,0-15,MIDI Transmit Channel (T2=зона/контрол),pdf
+1-15,MasterCtl-Zone,0E,ZONE,02,02,NLIML,0-127,Note Limit Low,pdf
+1-15,MasterCtl-Zone,0E,ZONE,02,03,NLIMH,0-127,Note Limit High,pdf
+1-15,MasterCtl-Zone,0E,ZONE,02,04,VLIML,1-127,Velocity Limit Low,pdf
+1-15,MasterCtl-Zone,0E,ZONE,02,05,VLIMH,1-127,Velocity Limit High,pdf
+1-15,MasterCtl-Zone,0E,ZONE,02,06,XPOSE,0-127,Transpose (center 64),pdf
+1-15,MasterCtl-Zone,0E,ZONE,02,07,VECURV,0-3,Velocity Curve,verify
+1-15,MasterCtl-Zone,0E,ZONE,02,08,AFTCURV,0-3,After Touch Curve,verify
+1-15,MasterCtl-Zone,0E,ZONE,02,09,MAINVOL,0-127,MAIN Volume,pdf
+1-15,MasterCtl-Zone,0E,ZONE,02,0A,BANK,0-16383,Bank Select (2 bytes),pdf
+1-15,MasterCtl-Zone,0E,ZONE,02,0B,PCNUM,0-127,Program Change Number,pdf
+1-15,MasterCtl-Zone,0E,ZONE,02,0C,MDRNUM,0-98,MDR Number,pdf
+1-15,MasterCtl-Voice,0E,00,04,00-05,PTM/VM/VMEM/VNUM/MMEM/MNUM,var,Program/Mode/VoiceMem(0-63)/MultiMem(0-15),verify
+1-16,SystemSetup,0F,00,00,00-27,GRTMSU0-19 / GRTMSL0-19,ascii,Greeting message upper/lower,hw
+1-16,SystemSetup,0F,00,00,28,MNSFT,-64..+63 (o/b),Master Note Shift,hw
+1-16,SystemSetup,0F,00,00,29,MTUNE,-64..+63 (o/b),Master Fine Tuning (receive only); ✗ HW не отвечает на send (ожидаемо для receive-only),verify
+1-16,SystemSetup,0F,00,00,2A,FIXVEL,"off, 1-127",Fixed velocity,hw
+1-16,SystemSetup,0F,00,00,2B,VELCRV,0-7,Velocity Curve select,hw
+1-16,SystemSetup,0F,00,00,2C,MW2MCN,0-120,MIDI Ctrl Number Assign - Modulation Wheel 2,hw
+1-16,SystemSetup,0F,00,00,2D,FSASN,0-120,Foot Switch assign,hw
+1-16,SystemSetup,0F,00,00,2E,EDCONFSW,off/on,Edit Confirm switch; ✗ HW не подтверждён,verify
+1-16,SystemSetup,0F,00,00,2F,TXCH,0-15,keyboard transmit channel,hw
+1-16,SystemSetup,0F,00,00,30,VRCH,"0-15, omni",Voice Receive channel,hw
+1-16,SystemSetup,0F,00,00,31,LOCAL,off/on,Local switch,hw
+1-16,SystemSetup,0F,00,00,32,DVCNUM,"off, 0-15, all",Device number,hw
+1-16,SystemSetup,0F,00,00,33,NTSW,all/odd/even,Note Even_Odd switch,hw
+1-16,SystemSetup,0F,00,00,34,BLKMPRT,off/on,Bulk data Memory protect switch,hw
+1-16,SystemSetup,0F,00,00,35,PGCMOD,off/on,Program Change mode,hw
+1-16,SystemSetup,0F,00,00,37,PATPRT,off/on,Bulk Data Pattern Protect Switch,hw
